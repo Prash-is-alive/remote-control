@@ -42,7 +42,7 @@ def power():
 def screen():
     """{"on": false} turns the picture off (sound keeps playing); {"on": true} turns it back on."""
     on = bool(body().get('on'))
-    tv.screen_on() if on else tv.screen_off()
+    tv.set_screen(on)
     return ok(on=on)
 
 

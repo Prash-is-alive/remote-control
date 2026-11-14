@@ -13,7 +13,7 @@ import { initSettingsSheet } from './settings.js';
 import { closeSheets, initSheets, openSheet } from './sheets.js';
 import { initSleep } from './sleep.js';
 import { connectSocket, on } from './socket.js';
-import { initStatus } from './status.js';
+import { getStatus, initStatus } from './status.js';
 import { initTouchpad } from './touchpad.js';
 import { toast } from './ui.js';
 import { initYoutube } from './youtube.js';
@@ -24,8 +24,8 @@ const actions = {
     power: togglePower,
     inputs: openInputs,
     reconnect: () => { connectSocket(); connectTV(); },
-    'screen-off': () => setScreen(false),
     'screen-on': () => setScreen(true),
+    'screen-toggle': () => setScreen(getStatus().power === 'screenOff'),
     'reload-apps': loadApps,
     'toggle-extra-keys': () => document.getElementById('extraKeys').classList.toggle('open'),
     install,

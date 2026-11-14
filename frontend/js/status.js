@@ -35,10 +35,13 @@ function render() {
     document.querySelectorAll('.mute-btn').forEach(btn => {
         btn.classList.toggle('is-muted', !!s.muted);
         btn.querySelector('use').setAttribute('href', s.muted ? '#i-speaker-off' : '#i-speaker');
+        btn.querySelector('.mid-label').textContent = s.muted ? 'MUTED' : 'MUTE';
         btn.setAttribute('aria-label', s.muted ? 'Unmute' : 'Mute');
     });
 
-    $('screenChip').hidden = s.power !== 'screenOff';
+    const screenOff = s.power === 'screenOff';
+    $('screenChip').hidden = !screenOff;
+    $('screenToggle').querySelector('span').textContent = screenOff ? 'Screen on' : 'Screen off';
     renderSleep();
 
     $('connDot').classList.toggle('on', !!s.connected);

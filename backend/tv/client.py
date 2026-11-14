@@ -87,12 +87,21 @@ class LGWebOSTV:
         self.wake_on_lan()
         return True
 
-    def screen_off(self):
-        """Picture off, sound keeps playing. Any remote button turns the screen back on."""
-        self.request('com.webos.service.tvpower/power/turnOffScreen')
+    def set_screen(self, on):
+        """Picture on/off; sound keeps playing while it's off.
 
-    def screen_on(self):
-        self.request('com.webos.service.tvpower/power/turnOnScreen')
+        The TV answers "500 Application error" when asked for the state it's already in,
+        so check first and only send what would change something.
+        """
+        try:
+            state = self.power_state()
+        except TVError:
+            state = None
+        if on and state in SCREEN_ON_STATES:
+            return
+        if not on and state in SCREEN_OFF_STATES:
+            return
+        self.request('com.webos.service.tvpower/power/' + ('turnOnScreen' if on else 'turnOffScreen'))
 
     # ---------- pointer & buttons ----------
     def button(self, name):
@@ -149,7 +158,8 @@ class LGWebOSTV:
         self.request('system.launcher/launch', payload)
 
     def play_youtube(self, video_id):
-        self.launch(YOUTUBE_APP_ID, content_id=video_id)
+        # The YouTube TV app ignores a bare contentId; it plays a full /tv?v= link passed as contentTarget.
+        self.launch(YOUTUBE_APP_ID, params={'contentTarget': f'https://www.youtube.com/tv?v={video_id}'})
 
     def foreground_app(self):
         return self.request('com.webos.applicationManager/getForegroundAppInfo').get('appId')
