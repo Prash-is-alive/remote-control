@@ -143,6 +143,8 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 .banner { transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out); }
 @starting-style { .banner { opacity: 0; translate: 0 -4px; } }  /* fades in instead of popping */
 .banner.error { color: var(--danger); }
+.banner.action { color: var(--accent); }
+.banner.action:active { background: #38383b; }
 .banner.error:active { background: #38383b; }
 .spinner {
     width: 14px; height: 14px; flex: none;
@@ -551,6 +553,20 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 .switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
 .switch input:checked + span { background: var(--ok); }
 .switch input:checked + span::after { transform: translateX(20px); }
+/* TV pairing (bottom of Settings) */
+.pair-section { margin-top: 6px; }
+.settings-heading { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 12px 0 2px; }
+.pair-section .setting { border-bottom: none; }
+.pair-steps { margin: 2px 0 6px; padding: 14px 16px 14px 34px; border-radius: 16px; background: var(--card); font-size: 14px; line-height: 1.45; color: #d6d6da; }
+.pair-steps li + li { margin-top: 8px; }
+.pair-steps strong { color: var(--text); font-weight: 600; }
+.pill-btn.accent { background: var(--accent); color: #111; font-weight: 600; }
+.pill-btn.accent:active { background: #a3adff; }
+.pill-btn.danger.confirming { background: var(--danger); color: #fff; }
+.pill-btn:disabled { opacity: .6; }
+/* Buttons in settings rows keep their size on one line; the description beside them wraps instead */
+.setting .pill-btn { flex: none; white-space: nowrap; }
+.setting .sub.warn { color: var(--c-yellow); }
 .conn-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 8px; }
 .conn-dot.on { background: var(--ok); }
 

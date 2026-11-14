@@ -23,7 +23,7 @@ This installs dependencies if needed, starts the backend (port 8000) and the web
 
 To run them separately: `.venv/bin/python -m backend` and `.venv/bin/python scripts/serve_frontend.py`.
 
-**First run only:** the TV shows an "Allow this device?" prompt. Accept it. The pairing key is saved to `data/tv_client_key.json` and reused after restarts. After that the backend reconnects on its own whenever the TV comes back on.
+**First run only:** the remote shows "Not paired · tap to pair". Tap it (or ☰ → Settings → TV pairing → Pair) and choose Allow on the TV within 60 seconds. The pairing key is saved to `data/tv_client_key.json` and reused after restarts. After that the backend reconnects on its own whenever the TV comes back on.
 
 **Add to Home Screen:** iPhone: Safari → Share → Add to Home Screen. Android: Chrome → ⋮ → Add to Home screen (it opens full-screen on iPhone; on Android it opens in a browser tab unless the page is served over HTTPS).
 
@@ -96,6 +96,8 @@ remote-control/
 |---|---|---|---|
 | GET | `/api/health` | | Backend and TV connection state |
 | GET | `/api/tv/connect` | | Connect (first time: pairing prompt on the TV) |
+| POST | `/api/tv/pair` | | Pair: shows the TV's Allow prompt, waits up to 60 s |
+| POST | `/api/tv/unpair` | | Forget the TV (deletes `data/tv_client_key.json`) |
 | GET | `/api/tv/status` | | Live status snapshot |
 | POST | `/api/tv/power` | | Toggle power |
 | POST | `/api/tv/screen` | `{"on": false}` | Screen off / on |
@@ -129,7 +131,8 @@ Covers YouTube link parsing, the sleep timer, and request routing/timeouts again
 |---|---|
 | "Backend not reachable on port 8000" | Start the servers with `./start-server.sh` |
 | "No route to host" / can't connect to TV | Grant Local Network access (see Requirements), check the TV is on and `TV_IP` is right |
-| TV asks to Allow again | `data/tv_client_key.json` was deleted, or the TV forgot the device; accept the prompt |
+| "Not paired with the TV" | First run, after Unpair, or `data/tv_client_key.json` was deleted: ☰ → Settings → TV pairing → Pair, then Allow on the TV |
+| Pairing says nobody pressed Allow | The prompt timed out (60 s) or the TV was off; turn it on and tap Pair again |
 | Typing does nothing on the TV | Open a search box on the TV first; the TV ignores text when no field is focused |
 | Old page still showing | Hard refresh, or close and reopen the tab |
 | Voice input doesn't work on the phone | Browsers only allow the microphone on HTTPS pages; type instead |

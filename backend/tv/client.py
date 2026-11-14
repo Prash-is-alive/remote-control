@@ -50,6 +50,16 @@ class LGWebOSTV:
     def connect(self, quiet=False):
         return self.conn.connect(quiet)
 
+    def pair(self):
+        """Show the "Allow" prompt on the TV and wait (up to 60 s) for it to be accepted."""
+        if self.connected and self.paired:
+            return
+        if not self.conn.connect():
+            raise TVError(self.last_error or 'Pairing failed')
+
+    def unpair(self):
+        self.conn.unpair()
+
     def request(self, uri, payload=None, timeout=None):
         return self.conn.request(uri, payload, timeout)
 

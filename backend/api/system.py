@@ -29,6 +29,22 @@ def connect():
     return ok(connected=True)
 
 
+@bp.post('/tv/pair')
+def pair():
+    """Pair with the TV: shows its "Allow" prompt and waits up to 60 s for it to be accepted."""
+    tv.pair()
+    status_hub.broadcast()
+    return ok(paired=True)
+
+
+@bp.post('/tv/unpair')
+def unpair():
+    """Forget the TV: deletes the pairing key. Pairing again needs "Allow" on the TV."""
+    tv.unpair()
+    status_hub.broadcast()
+    return ok(paired=False)
+
+
 @bp.get('/tv/status')
 def status():
     """Same data the /api/tv/ws socket pushes live."""

@@ -28,6 +28,7 @@ function render() {
 
     $('nowBar').classList.toggle('live', live);
     $('nowTitle').textContent = s.connected == null ? 'Connecting…'
+        : s.paired === false ? 'Not paired with the TV'
         : s.power === 'off' ? 'TV is off · press power to turn it on'
         : !s.connected ? 'TV not connected'
         : s.appTitle || 'Home screen';

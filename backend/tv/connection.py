@@ -126,6 +126,18 @@ class SSAPConnection:
         if self._ws:
             self._drop(self._ws, reason)
 
+    def unpair(self):
+        """Forget this remote: drop the connection and delete the pairing key.
+        The next connect shows the "Allow" prompt on the TV again."""
+        self.close('unpaired')
+        self.client_key = None
+        self.signed_manifest = True
+        try:
+            os.remove(self.key_file)
+        except FileNotFoundError:
+            pass
+        logger.info("Unpaired: removed %s", self.key_file)
+
     def hold_off(self, seconds):
         """Refuse to (re)connect for a while, e.g. while the TV shuts down: it stays reachable for
         several seconds after turnOff, and a connection made then would just go stale."""
@@ -170,10 +182,16 @@ class SSAPConnection:
         if resp.get('type') == 'response' and resp.get('payload', {}).get('pairingType') == 'PROMPT':
             logger.info("Waiting for you to press 'Allow' on the TV (up to %ss)...", self.PAIRING_TIMEOUT)
             ws.settimeout(self.PAIRING_TIMEOUT)
-            resp = self._recv_json(ws)
+            try:
+                resp = self._recv_json(ws)
+            except websocket.WebSocketTimeoutException:
+                raise TVError(f"Nobody pressed Allow on the TV within {self.PAIRING_TIMEOUT} seconds")
 
         if resp.get('type') == 'error':
-            raise TVError(f"Pairing failed: {resp.get('error')}")
+            error = str(resp.get('error') or '')
+            if 'denied' in error.lower() or 'reject' in error.lower() or '403' in error:
+                raise TVError('Pairing was declined on the TV')
+            raise TVError(f"Pairing failed: {error}")
         if resp.get('type') == 'registered':
             key = resp.get('payload', {}).get('client-key')
             if key and key != self.client_key:

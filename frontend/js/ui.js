@@ -18,7 +18,7 @@ export function toast(message) {
 
 /**
  * Connection banner above the controls (owned by connection.js). Pass null to hide it.
- * @param {'loading'|'error'} kind  loading shows a spinner; error is tappable to retry
+ * @param {'loading'|'error'|'action'} kind  loading shows a spinner; error and action are tappable
  */
 export function setBanner(text, kind = 'loading') {
     const banner = $('banner');
@@ -26,7 +26,7 @@ export function setBanner(text, kind = 'loading') {
     $('nowBar').hidden = !!text;
     if (!text) return;
     banner.className = `banner ${kind}`;
-    banner.disabled = kind !== 'error';
+    banner.disabled = kind === 'loading'; // error and action banners are tappable
     const label = document.createElement('span');
     label.textContent = text;
     if (kind === 'loading') {

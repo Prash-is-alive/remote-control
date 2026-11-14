@@ -361,6 +361,27 @@
         <div>Add to Home Screen<div class="sub" id="installHint">iPhone: Share → Add to Home Screen. Android: ⋮ → Add to Home screen.</div></div>
         <button class="pill-btn" id="installBtn" data-action="install" hidden>Install</button>
     </div>
+
+    <!-- TV pairing (js/pairing.js): Unpair while paired; steps + Pair while not -->
+    <section class="pair-section" id="pairSection" data-search="TV pairing" data-keywords="pair unpair pairing forget remove key allow reset disconnect new tv">
+        <h3 class="settings-heading">TV pairing</h3>
+        <div class="setting" id="pairedRow">
+            <div>Paired with this TV<div class="sub">Unpairing removes this remote's key. To use it again you'll pair once more and press Allow on the TV.</div></div>
+            <button class="pill-btn danger" id="unpairBtn">Unpair</button>
+        </div>
+        <div id="unpairedRow" hidden>
+            <div class="setting">
+                <div>Not paired<div class="sub" id="pairStatus">Pair once so this remote can control the TV.</div></div>
+                <button class="pill-btn accent" id="pairBtn">Pair</button>
+            </div>
+            <ol class="pair-steps">
+                <li>Turn the TV on. It must be on the same network as this Mac.</li>
+                <li>Tap <strong>Pair</strong>.</li>
+                <li>A prompt appears on the TV. Choose <strong>Allow</strong> (or <strong>Accept</strong>) with the TV's own remote within 60 seconds.</li>
+                <li>That's it: the remote connects, and remembers the TV from then on.</li>
+            </ol>
+        </div>
+    </section>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
