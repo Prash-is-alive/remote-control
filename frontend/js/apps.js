@@ -1,5 +1,6 @@
-// Installed apps grid with search. The app on screen is outlined (kept live by status updates).
+// Installed apps grid with search, in the Apps sheet (bottom bar). The app on screen is outlined (kept live by status updates).
 import { api } from './api.js';
+import { closeSheets } from './sheets.js';
 import { onStatus } from './status.js';
 import { $, emptyMessage, haptic, iconImage, toast } from './ui.js';
 
@@ -49,6 +50,7 @@ async function launch(app) {
     try {
         await api('/tv/apps/launch', { method: 'POST', body: { id: app.id } });
         toast(`Opening ${app.title}`);
+        closeSheets(); // the app is on the TV now; back to the remote
     } catch (e) {
         toast(e.message);
     }
@@ -56,6 +58,14 @@ async function launch(app) {
 
 export function initApps() {
     $('appFilter').addEventListener('input', render);
+    // Opened from the bottom bar: load once, start each visit with an empty search.
+    $('sheet-apps').addEventListener('sheet:open', () => {
+        if ($('appFilter').value) {
+            $('appFilter').value = '';
+            if (loaded) render();
+        }
+        loadAppsOnce();
+    });
     onStatus(s => {
         if (s.appId !== foreground) {
             foreground = s.appId;

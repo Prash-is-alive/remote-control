@@ -34,6 +34,7 @@
     <symbol id="i-dpad" viewBox="0 0 24 24"><path d="m9.5 5 2.5-2.5L14.5 5"/><path d="m9.5 19 2.5 2.5 2.5-2.5"/><path d="M5 9.5 2.5 12 5 14.5"/><path d="M19 9.5l2.5 2.5-2.5 2.5"/><circle cx="12" cy="12" r="1.3"/></symbol>
     <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 11a1.5 1.5 0 0 1 3 0v3.5a6.5 6.5 0 0 1-6.5 6.5h-.8a6 6 0 0 1-4.9-2.6L3.6 15.6a1.5 1.5 0 0 1 2.4-1.8L9 16.5"/><path d="M6.5 4.5a4.5 4.5 0 0 1 1.3-2"/><path d="M14.6 2.5a4.5 4.5 0 0 1 1.3 2"/></symbol>
     <symbol id="i-guide" viewBox="0 0 24 24"><path d="M3 8h4.5M10.5 8H21M3 14h4.5M10.5 14H21"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
     <symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 5v6a3 3 0 0 1-3 3H5"/><path d="m9 18-4-4 4-4"/></symbol>
@@ -108,7 +109,6 @@
     <nav class="dots" id="dots" aria-label="Pages">
         <button aria-label="Touchpad"><i></i></button>
         <button aria-label="Arrow pad"><i></i></button>
-        <button aria-label="Apps"><i></i></button>
     </nav>
 
     <main class="pages" id="pages">
@@ -138,19 +138,11 @@
             </div>
         </section>
 
-        <!-- 3. Apps -->
-        <section class="page">
-            <div class="apps-head">
-                <input type="search" class="field" id="appFilter" placeholder="Search apps" autocomplete="off">
-                <button class="small-round" data-action="reload-apps" aria-label="Refresh apps"><svg class="i"><use href="#i-refresh"/></svg></button>
-            </div>
-            <div class="scroll-area"><div class="app-grid" id="appGrid"><div class="empty">Loading apps…</div></div></div>
-        </section>
-
     </main>
 
     <footer class="bottombar">
         <button data-press="BACK" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+        <button data-sheet="apps" aria-label="Apps"><svg class="i"><use href="#i-apps"/></svg></button>
         <button data-press="HOME" aria-label="Home"><svg class="i"><use href="#i-home"/></svg></button>
     </footer>
 </div>
@@ -278,6 +270,16 @@
     <span class="handle"></span>
     <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>About TV</h2></div>
     <div id="aboutBody"></div>
+</div>
+
+<!-- Apps: opened from the bottom bar -->
+<div class="sheet" id="sheet-apps" role="dialog" aria-label="Apps">
+    <span class="handle"></span>
+    <div class="sheet-head"><h2>Apps</h2><button class="small-round head-action" data-action="reload-apps" aria-label="Refresh apps"><svg class="i"><use href="#i-refresh"/></svg></button></div>
+    <div class="apps-head">
+        <input type="search" class="field" id="appFilter" placeholder="Search apps" autocomplete="off" enterkeyhint="search">
+    </div>
+    <div class="app-grid" id="appGrid"><div class="empty">Loading apps…</div></div>
 </div>
 
 <!-- Number pad -->

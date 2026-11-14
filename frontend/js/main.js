@@ -3,7 +3,7 @@
 //   [data-sheet="name"]  open a bottom sheet       [data-page="N"]     go to page N
 //   [data-action="x"]    run actions[x]            [data-close-sheets] close sheets
 import { initAbout } from './about.js';
-import { initApps, loadApps, loadAppsOnce } from './apps.js';
+import { initApps, loadApps } from './apps.js';
 import { initConnection, retry } from './connection.js';
 import { initDpad } from './dpad.js';
 import { openInputs } from './inputs.js';
@@ -22,8 +22,6 @@ import { initTouchpad } from './touchpad.js';
 import { initVolume } from './volume.js';
 import { toast } from './ui.js';
 import { initYoutube } from './youtube.js';
-
-const APPS_PAGE = 2;
 
 const actions = {
     power: togglePower,
@@ -66,7 +64,7 @@ initMessage();
 initAbout();
 initSleep();
 initInstall();
-initPages(index => { if (index === APPS_PAGE) loadAppsOnce(); });
+initPages(() => {});
 
 on('error', msg => toast(msg.message));
 initConnection();

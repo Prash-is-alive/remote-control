@@ -74,7 +74,7 @@ remote-control/
 
 ## Layout
 
-- **Main screen:** power, Inputs, ☰ menu; VOL, 123, Mute, CH; three swipeable pages (touchpad, arrow pad, apps); Back and Home.
+- **Main screen:** power, Inputs, ☰ menu; VOL, 123, Mute, CH; two swipeable pages (touchpad, arrow pad); Back, Apps and Home at the bottom (Apps opens the app grid in a panel).
 - **☰ Menu:** every other feature is a row that opens its own panel: Type on TV, YouTube link, Message on TV, Playback, Sleep timer, Screen off, More TV buttons, About TV, Settings.
 
 ### Adding a feature
