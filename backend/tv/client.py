@@ -1,60 +1,24 @@
-#!/usr/bin/env python3
-"""
-Smart Remote Backend - Control an LG webOS TV
-"""
+"""LG webOS TV client: pairing, ssap:// requests, pointer input and Wake-on-LAN."""
 
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-from flask_sock import Sock
 import copy
 import json
+import logging
 import os
 import socket
 import ssl
-import requests
-import logging
-from datetime import datetime
-import websocket
 import threading
 import time
+
+import requests
 import urllib3
+import websocket
+
+from .handshake import REGISTRATION_MESSAGE
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)  # TV icons use a self-signed cert
 
-from lg_handshake import REGISTRATION_MESSAGE
-
-app = Flask(__name__)
-CORS(app, resources={r"/api/*": {"origins": "*"}})
-sock = Sock(app)
-
-# Allow all origins with custom headers
-@app.after_request
-def allow_cors(response):
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-    return response
-
-# Configure logging
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Configuration
-TV_IP = '192.168.1.106'
-TV_PORT = 3001                    # webOS secure websocket (ws:// on 3000 is refused on newer firmware)
-TV_MAC = 'ac:5a:f0:44:40:48'      # used for Wake-on-LAN (power on)
-TV_KEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tv_client_key.json')
-
-# Storage for states
-tv_state = {
-    'connected': False,
-    'power': False,
-    'volume': 50,
-    'channel': 1,
-    'app': 'unknown'
-}
-
-# ======================== TV Control ========================
 
 class TVError(Exception):
     pass
@@ -64,15 +28,16 @@ class LGWebOSTV:
     """Control LG webOS TV over its SSAP secure websocket (wss://<ip>:3001).
 
     First connection shows an "Allow this device?" prompt on the TV. Once accepted,
-    the TV returns a client key which is saved to tv_client_key.json and reused.
+    the TV returns a client key which is saved to key_file (data/tv_client_key.json) and reused.
     Buttons (arrows, OK, back, home, menu) go over a second "pointer input" socket.
     """
 
     SSL_OPTS = {'cert_reqs': ssl.CERT_NONE, 'check_hostname': False}  # TV uses a self-signed cert
     PAIRING_TIMEOUT = 60
 
-    def __init__(self, ip, port, mac=None):
+    def __init__(self, ip, port, mac=None, key_file='tv_client_key.json'):
         self.ip = ip
+        self.key_file = key_file
         self.port = port
         self.mac = mac
         self.ws = None
@@ -88,13 +53,14 @@ class LGWebOSTV:
     # ---------- key storage ----------
     def _load_key(self):
         try:
-            with open(TV_KEY_FILE) as f:
+            with open(self.key_file) as f:
                 return json.load(f).get('client_key')
         except (OSError, ValueError):
             return None
 
     def _save_key(self, key):
-        with open(TV_KEY_FILE, 'w') as f:
+        os.makedirs(os.path.dirname(os.path.abspath(self.key_file)), exist_ok=True)
+        with open(self.key_file, 'w') as f:
             json.dump({'client_key': key}, f)
 
     # ---------- low level ----------
@@ -145,7 +111,7 @@ class LGWebOSTV:
             if key and key != self.client_key:
                 self.client_key = key
                 self._save_key(key)
-                logger.info("Paired with TV, client key saved to %s", TV_KEY_FILE)
+                logger.info("Paired with TV, client key saved to %s", self.key_file)
         if not self.client_key:
             raise TVError("Pairing failed: TV did not return a client key")
 
@@ -428,255 +394,3 @@ class LGWebOSTV:
                 time.sleep(0.3)
         cache[url] = (resp.content, resp.headers.get('Content-Type', 'image/png'))
         return cache[url]
-
-# ======================== Initialize Devices ========================
-
-tv = LGWebOSTV(TV_IP, TV_PORT, TV_MAC)
-
-# ======================== CORS Preflight ========================
-
-@app.before_request
-def handle_preflight():
-    """Handle OPTIONS requests for CORS preflight"""
-    if request.method == "OPTIONS":
-        response = app.make_default_options_response()
-        response.headers.add("Access-Control-Allow-Origin", "*")
-        response.headers.add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        response.headers.add("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        return response
-
-# ======================== API Routes ========================
-
-@app.route('/api/health', methods=['GET'])
-def health():
-    """Health check endpoint"""
-    return jsonify({
-        'status': 'ok',
-        'timestamp': datetime.now().isoformat(),
-        'tv': {'connected': tv.connected, 'paired': bool(tv.client_key)},
-    })
-
-# -------- TV Routes --------
-
-def tv_error():
-    return jsonify({'status': 'error', 'message': tv.last_error or 'TV command failed'}), 500
-
-def tv_ok(**extra):
-    return jsonify({'status': 'success', **extra})
-
-@app.route('/api/tv/connect', methods=['GET'])
-def tv_connect():
-    """Connect to TV (shows a pairing prompt on the TV the first time)"""
-    if tv.connected or tv.connect():
-        tv_state['connected'] = True
-        return jsonify({'status': 'connected'})
-    tv_state['connected'] = False
-    return tv_error()
-
-@app.route('/api/tv/status', methods=['GET'])
-def tv_status():
-    """Get TV status"""
-    tv_state['connected'] = tv.connected
-    return jsonify(tv_state)
-
-@app.route('/api/tv/power', methods=['POST'])
-def tv_power():
-    """Toggle TV power (off via websocket, on via Wake-on-LAN)"""
-    on = tv.power_toggle()
-    if on is None:
-        return tv_error()
-    tv_state['power'] = on
-    return tv_ok(power=on)
-
-@app.route('/api/tv/volume', methods=['POST'])
-def tv_volume():
-    """Set volume"""
-    volume = (request.get_json(silent=True) or {}).get('volume', 50)
-    if tv.set_volume(volume):
-        tv_state['volume'] = volume
-        return tv_ok(volume=volume)
-    return tv_error()
-
-@app.route('/api/tv/volume/up', methods=['POST'])
-def tv_volume_up():
-    """Increase volume"""
-    if tv.volume_up():
-        tv_state['volume'] = min(100, tv_state['volume'] + 1)
-        return tv_ok(volume=tv_state['volume'])
-    return tv_error()
-
-@app.route('/api/tv/volume/down', methods=['POST'])
-def tv_volume_down():
-    """Decrease volume"""
-    if tv.volume_down():
-        tv_state['volume'] = max(0, tv_state['volume'] - 1)
-        return tv_ok(volume=tv_state['volume'])
-    return tv_error()
-
-@app.route('/api/tv/channel/up', methods=['POST'])
-def tv_channel_up():
-    return tv_ok() if tv.channel_up() else tv_error()
-
-@app.route('/api/tv/channel/down', methods=['POST'])
-def tv_channel_down():
-    return tv_ok() if tv.channel_down() else tv_error()
-
-@app.route('/api/tv/navigate', methods=['POST'])
-def tv_navigate():
-    """Navigate (up, down, left, right)"""
-    direction = (request.get_json(silent=True) or {}).get('direction')
-    return tv_ok() if tv.navigate(direction) else tv_error()
-
-@app.route('/api/tv/enter', methods=['POST'])
-def tv_enter():
-    return tv_ok() if tv.enter() else tv_error()
-
-@app.route('/api/tv/home', methods=['POST'])
-def tv_home():
-    return tv_ok() if tv.home() else tv_error()
-
-@app.route('/api/tv/menu', methods=['POST'])
-def tv_menu():
-    return tv_ok() if tv.menu() else tv_error()
-
-@app.route('/api/tv/back', methods=['POST'])
-def tv_back():
-    return tv_ok() if tv.back() else tv_error()
-
-@app.route('/api/tv/text', methods=['POST'])
-def tv_text():
-    """Send text to the focused input on the TV"""
-    text = (request.get_json(silent=True) or {}).get('text', '')
-    return tv_ok() if tv.type_text(text) else tv_error()
-
-@app.route('/api/tv/app/launch', methods=['POST'])
-def tv_launch_app():
-    """Launch app by friendly name ({"app": "netflix"}) or exact TV app id ({"id": "com.zee5.app"})"""
-    data = request.get_json(silent=True) or {}
-    if data.get('id'):
-        ok, label = tv.launch_app_id(data['id']), data['id']
-    else:
-        ok, label = tv.launch_app(data.get('app', '')), data.get('app', '')
-    if ok:
-        tv_state['app'] = label
-        return tv_ok(app=label)
-    return tv_error()
-
-@app.route('/api/tv/apps', methods=['GET'])
-def tv_apps():
-    """List installed apps plus the app currently on screen"""
-    try:
-        apps = tv.list_apps()
-    except Exception as e:
-        tv.last_error = str(e)
-        return tv_error()
-    return jsonify({'status': 'success', 'apps': apps, 'foreground': tv.foreground_app()})
-
-@app.route('/api/tv/icon/<path:app_id>', methods=['GET'])
-def tv_icon(app_id):
-    """Proxy an app icon from the TV"""
-    try:
-        data, content_type = tv.fetch_icon(app_id)
-    except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)}), 404
-    return data, 200, {'Content-Type': content_type, 'Cache-Control': 'public, max-age=86400'}
-
-# Remote buttons the web app may press directly
-ALLOWED_BUTTONS = {
-    'UP', 'DOWN', 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'HOME', 'MENU', 'EXIT', 'INFO',
-    'MUTE', 'VOLUMEUP', 'VOLUMEDOWN', 'CHANNELUP', 'CHANNELDOWN',
-    'PLAY', 'PAUSE', 'STOP', 'REWIND', 'FASTFORWARD',
-    'RED', 'GREEN', 'YELLOW', 'BLUE', 'ASTERISK', 'CC', 'DASH', 'GUIDE', 'LIST',
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-}
-
-@app.route('/api/tv/inputs', methods=['GET'])
-def tv_inputs():
-    """List external inputs (HDMI 1, AV, ...) plus the app currently on screen"""
-    try:
-        inputs = tv.list_inputs()
-    except Exception as e:
-        tv.last_error = str(e)
-        return tv_error()
-    return jsonify({'status': 'success', 'inputs': inputs, 'foreground': tv.foreground_app()})
-
-@app.route('/api/tv/input', methods=['POST'])
-def tv_switch_input():
-    """Switch input: {"id": "HDMI_1"}"""
-    input_id = (request.get_json(silent=True) or {}).get('id', '')
-    return tv_ok(input=input_id) if tv.switch_input(input_id) else tv_error()
-
-# -------- Low-latency WebSocket (touchpad) --------
-
-@sock.route('/api/tv/ws')
-def tv_ws(ws):
-    """One persistent socket for the touchpad, so moves don't pay HTTP overhead.
-
-    Messages (text):  "m dx dy" move · "s dx dy" scroll · "c" click · "b NAME" button
-    Replies only on error: "e <message>"
-    """
-    while True:
-        msg = ws.receive()
-        if msg is None:
-            break
-        parts = msg.split()
-        if not parts:
-            continue
-        try:
-            kind = parts[0]
-            if kind == 'm':
-                tv.mouse_move(max(-500, min(500, int(parts[1]))), max(-500, min(500, int(parts[2]))))
-            elif kind == 's':
-                tv.mouse_scroll(max(-200, min(200, int(parts[1]))), max(-200, min(200, int(parts[2]))))
-            elif kind == 'c':
-                tv.mouse_click()
-            elif kind == 'b' and len(parts) > 1 and parts[1].upper() in ALLOWED_BUTTONS:
-                tv.button(parts[1].upper())
-            elif kind == 'p':
-                ws.send('p')  # ping for latency checks
-        except Exception as e:
-            ws.send(f'e {e}')
-
-@app.route('/api/tv/button', methods=['POST'])
-def tv_button():
-    """Press any allowed remote button: {"name": "MUTE"}"""
-    name = str((request.get_json(silent=True) or {}).get('name', '')).upper()
-    if name not in ALLOWED_BUTTONS:
-        return jsonify({'status': 'error', 'message': f'Unknown button: {name}'}), 400
-    return tv_ok() if tv._safe(tv.button, name) else tv_error()
-
-# -------- Touchpad (mouse) Routes --------
-
-@app.route('/api/tv/mouse/move', methods=['POST'])
-def tv_mouse_move():
-    data = request.get_json(silent=True) or {}
-    dx = max(-500, min(500, int(data.get('dx', 0))))
-    dy = max(-500, min(500, int(data.get('dy', 0))))
-    return tv_ok() if tv._safe(tv.mouse_move, dx, dy) else tv_error()
-
-@app.route('/api/tv/mouse/click', methods=['POST'])
-def tv_mouse_click():
-    return tv_ok() if tv._safe(tv.mouse_click) else tv_error()
-
-@app.route('/api/tv/mouse/scroll', methods=['POST'])
-def tv_mouse_scroll():
-    data = request.get_json(silent=True) or {}
-    dx = max(-200, min(200, int(data.get('dx', 0))))
-    dy = max(-200, min(200, int(data.get('dy', 0))))
-    return tv_ok() if tv._safe(tv.mouse_scroll, dx, dy) else tv_error()
-
-# ======================== Main ========================
-
-if __name__ == '__main__':
-    logger.info("Starting Smart Remote Backend...")
-    logger.info(f"TV: wss://{TV_IP}:{TV_PORT}")
-    # No TV connect here: with debug=True Flask runs this file twice (reloader),
-    # which would trigger two pairing prompts. The web app connects on page load.
-
-    # Port 8000 (5000 is taken by macOS AirPlay Receiver)
-    app.run(
-        host='0.0.0.0',
-        port=8000,
-        debug=True,
-        threaded=True
-    )

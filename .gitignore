@@ -1,3 +1,7 @@
-__pycache__
-.venv
-tv_client_key.json
+__pycache__/
+.venv/
+.DS_Store
+
+# TV pairing key (private): created on first pair
+data/*
+!data/.gitkeep

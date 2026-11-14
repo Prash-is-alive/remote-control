@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Serve the remote web app on port 8080 with caching disabled, so phones always get the latest page."""
+"""Serve the web app (frontend/) on port 8080 with caching disabled, so phones always get the latest page."""
 
+import functools
 import http.server
 import os
 import socketserver
 
-PORT = 8080
+PORT = int(os.environ.get('FRONTEND_PORT', 8080))
+FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'frontend')
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
@@ -21,7 +23,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 if __name__ == '__main__':
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    with Server(('0.0.0.0', PORT), NoCacheHandler) as httpd:
-        print(f'Remote web app: http://localhost:{PORT}/smart-remote-updated.html')
+    handler = functools.partial(NoCacheHandler, directory=FRONTEND_DIR)
+    with Server(('0.0.0.0', PORT), handler) as httpd:
+        print(f'Web app: http://localhost:{PORT}/')
         httpd.serve_forever()

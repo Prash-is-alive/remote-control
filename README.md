@@ -8,26 +8,40 @@ A phone web app that controls an LG webOS TV over your home Wi-Fi: touchpad poin
 ./start-server.sh
 ```
 
-This installs dependencies if needed, starts the backend (port 8000) and the web app (port 8080), and prints the URL to open on your phone, e.g. `http://192.168.1.108:8080/smart-remote-updated.html`. The phone must be on the same Wi-Fi as the Mac. Press Ctrl+C to stop both.
+This installs dependencies if needed, starts the backend (port 8000) and the web app (port 8080), and prints the URL to open on your phone, e.g. `http://192.168.1.108:8080/`. The phone must be on the same Wi-Fi as the Mac. Press Ctrl+C to stop both.
 
-**First run only:** the TV shows an "Allow this device?" prompt. Accept it. The pairing key is saved to `tv_client_key.json` and reused after restarts.
+To run them separately: `.venv/bin/python -m backend` and `.venv/bin/python scripts/serve_frontend.py`.
+
+**First run only:** the TV shows an "Allow this device?" prompt. Accept it. The pairing key is saved to `data/tv_client_key.json` and reused after restarts.
 
 ## Requirements
 
 - macOS: allow **Local Network** access for the app you start the servers from (System Settings → Privacy & Security → Local Network). Without it every TV connection fails with "No route to host".
-- TV and Mac on the same network. The TV's IP and MAC address are set at the top of `backend.py` (`TV_IP`, `TV_MAC`).
+- TV and Mac on the same network. The TV's IP and MAC address are set in `backend/config.py`, or override them without editing code: `TV_IP=192.168.1.50 TV_MAC=aa:bb:cc:dd:ee:ff ./start-server.sh`.
 - Power **on** uses Wake-on-LAN and needs "Turn on via Wi-Fi" (or "Mobile TV On") enabled in the TV's settings. Power off works without it.
 
-## Files
+## Project structure
 
-| File | What it does |
-|---|---|
-| `smart-remote-updated.html` | The remote UI (single page, no build step) |
-| `backend.py` | Flask server that talks to the TV over `wss://<tv>:3001` |
-| `lg_handshake.py` | LG pairing manifest (from the open-source aiowebostv library) |
-| `serve.py` | Serves the UI on port 8080 with caching off, so phones always get the latest page |
-| `start-server.sh` | Starts both servers |
-| `tv_client_key.json` | Your TV pairing key (created on first pair, git-ignored; keep it private) |
+```
+remote-control/
+├── backend/                  Flask API (run with: python -m backend)
+│   ├── __main__.py           entry point
+│   ├── app.py                app factory, CORS
+│   ├── config.py             TV IP/MAC, ports, key file (env-var overridable)
+│   ├── routes.py             HTTP endpoints under /api and the /api/tv/ws socket
+│   └── tv/
+│       ├── client.py         LG webOS client: pairing, ssap:// requests, pointer input, Wake-on-LAN
+│       └── handshake.py      LG pairing manifest (from the open-source aiowebostv library)
+├── frontend/                 the remote UI (static files, no build step)
+│   ├── index.html
+│   ├── css/styles.css
+│   └── js/app.js
+├── scripts/
+│   └── serve_frontend.py     serves frontend/ on port 8080 with caching off
+├── data/                     tv_client_key.json lives here (git-ignored; keep it private)
+├── start-server.sh           starts both servers
+└── requirements.txt
+```
 
 ## How it works
 

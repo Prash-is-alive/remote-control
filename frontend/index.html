@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#232325">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>TV Remote</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
+    <symbol id="i-input" viewBox="0 0 24 24"><path d="M3 8.5h8.5a3.5 3.5 0 0 1 0 7H3z"/><path d="M15 10h5.5M15 14h5.5"/><path d="M7 15.5V18"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
+    <symbol id="i-dpad" viewBox="0 0 24 24"><path d="m9.5 5 2.5-2.5L14.5 5"/><path d="m9.5 19 2.5 2.5 2.5-2.5"/><path d="M5 9.5 2.5 12 5 14.5"/><path d="M19 9.5l2.5 2.5-2.5 2.5"/><circle cx="12" cy="12" r="1.3"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 11a1.5 1.5 0 0 1 3 0v3.5a6.5 6.5 0 0 1-6.5 6.5h-.8a6 6 0 0 1-4.9-2.6L3.6 15.6a1.5 1.5 0 0 1 2.4-1.8L9 16.5"/><path d="M6.5 4.5a4.5 4.5 0 0 1 1.3-2"/><path d="M14.6 2.5a4.5 4.5 0 0 1 1.3 2"/></symbol>
+    <symbol id="i-guide" viewBox="0 0 24 24"><path d="M3 8h4.5M10.5 8H21M3 14h4.5M10.5 14H21"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="m-rew" viewBox="0 0 24 24"><path d="M11 6v12L3 12zM20 6v12l-8-6z"/></symbol>
+    <symbol id="m-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
+    <symbol id="m-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+    <symbol id="m-ff" viewBox="0 0 24 24"><path d="M13 6v12l8-6zM4 6v12l8-6z"/></symbol>
+    <symbol id="m-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+</svg>
+
+<div class="remote">
+    <header class="topbar">
+        <button class="round-btn power" onclick="togglePower()" aria-label="Power">
+            <svg class="i"><use href="#i-power"/></svg>
+        </button>
+        <button class="inputs-pill" onclick="openInputs()" aria-label="Choose input">
+            <svg class="i"><use href="#i-input"/></svg>
+            <span>Inputs</span>
+            <svg class="i"><use href="#i-chevron-down"/></svg>
+        </button>
+        <button class="round-btn" onclick="openSheet('settings')" aria-label="Settings">
+            <svg class="i"><use href="#i-gear"/></svg>
+        </button>
+    </header>
+
+    <div class="status" id="status" onclick="connectTV()">Connecting to TV…</div>
+
+    <section class="controls">
+        <div class="rocker">
+            <button data-hold="VOLUMEUP" aria-label="Volume up"><svg class="i"><use href="#i-plus"/></svg></button>
+            <div class="label">VOL</div>
+            <button data-hold="VOLUMEDOWN" aria-label="Volume down"><svg class="i"><use href="#i-minus"/></svg></button>
+        </div>
+        <div class="mid">
+            <button onclick="openSheet('numpad')" aria-label="Number pad">
+                <span class="num-label">123</span>
+                <span class="color-dots"><i style="background:var(--c-red)"></i><i style="background:var(--c-green)"></i><i style="background:var(--c-yellow)"></i><i style="background:var(--c-blue)"></i></span>
+            </button>
+            <button onclick="press('GUIDE')" aria-label="Guide">
+                <svg class="i" style="width:28px;height:22px"><use href="#i-guide"/></svg>
+                <span class="guide-label">GUIDE</span>
+            </button>
+        </div>
+        <div class="rocker">
+            <button data-hold="CHANNELUP" aria-label="Channel up"><svg class="i"><use href="#i-chevron-up"/></svg></button>
+            <div class="label">CH</div>
+            <button data-hold="CHANNELDOWN" aria-label="Channel down"><svg class="i"><use href="#i-chevron-down"/></svg></button>
+        </div>
+    </section>
+
+    <nav class="dots" id="dots" aria-label="Pages">
+        <button aria-label="Touchpad"><i></i></button>
+        <button aria-label="Arrow pad"><i></i></button>
+        <button aria-label="Apps"><i></i></button>
+        <button aria-label="Keyboard and playback"><i></i></button>
+    </nav>
+
+    <main class="pages" id="pages">
+        <!-- 1. Touchpad -->
+        <section class="page">
+            <div class="pad-card" id="padCard">
+                <div class="surface" id="surface"></div>
+                <div class="surface-hint">Drag to move · Tap to click<br>Two fingers to scroll<br>Two-finger tap = Back</div>
+                <button class="corner-btn tl" onclick="press('MUTE')" aria-label="Mute"><svg class="i"><use href="#i-speaker"/></svg></button>
+                <button class="corner-btn bl" onclick="goToPage(1)" aria-label="Switch to arrow pad"><svg class="i"><use href="#i-dpad"/></svg></button>
+                <div class="scroll-strip" id="scrollStrip" aria-label="Scroll"><div class="scroll-thumb" id="scrollThumb"></div></div>
+            </div>
+        </section>
+
+        <!-- 2. D-pad -->
+        <section class="page">
+            <div class="dpad-wrap">
+                <button class="corner-btn tl" onclick="press('MUTE')" aria-label="Mute"><svg class="i"><use href="#i-speaker"/></svg></button>
+                <button class="corner-btn bl" onclick="goToPage(0)" aria-label="Switch to touchpad"><svg class="i"><use href="#i-hand"/></svg></button>
+                <div class="dpad" id="dpad" role="group" aria-label="Arrow keys and OK">
+                    <span class="arrow up"></span><span class="arrow down"></span>
+                    <span class="arrow left"></span><span class="arrow right"></span>
+                    <div class="ok-ring"><div class="ok-key"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Apps -->
+        <section class="page">
+            <div class="apps-head">
+                <input type="search" class="search" id="appFilter" placeholder="Search apps" oninput="renderApps()" autocomplete="off">
+                <button class="small-round" onclick="loadApps()" aria-label="Refresh apps"><svg class="i"><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="scroll-area"><div class="app-grid" id="appGrid"><div class="empty">Loading apps…</div></div></div>
+        </section>
+
+        <!-- 4. Keyboard & playback -->
+        <section class="page">
+            <div class="scroll-area">
+                <div class="card">
+                    <h3>Type on TV</h3>
+                    <div class="type-row">
+                        <input type="text" class="search" id="textInput" placeholder="Search text…" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter') sendText()">
+                        <button class="small-round" onclick="sendText()" aria-label="Send text"><svg class="i"><use href="#i-send"/></svg></button>
+                    </div>
+                    <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()"><svg class="i"><use href="#i-mic"/></svg><span>Voice search</span></button>
+                    <div class="hint" id="voiceHint"></div>
+                </div>
+                <div class="card">
+                    <h3>Playback</h3>
+                    <div class="media-row">
+                        <button class="key" onclick="press('REWIND')" aria-label="Rewind"><svg><use href="#m-rew"/></svg></button>
+                        <button class="key" onclick="press('PLAY')" aria-label="Play"><svg><use href="#m-play"/></svg></button>
+                        <button class="key" onclick="press('PAUSE')" aria-label="Pause"><svg><use href="#m-pause"/></svg></button>
+                        <button class="key" onclick="press('FASTFORWARD')" aria-label="Fast forward"><svg><use href="#m-ff"/></svg></button>
+                        <button class="key" onclick="press('STOP')" aria-label="Stop"><svg><use href="#m-stop"/></svg></button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>More</h3>
+                    <div class="key-row3">
+                        <button class="key" onclick="press('MENU')">TV Settings</button>
+                        <button class="key" onclick="press('INFO')">Info</button>
+                        <button class="key" onclick="press('EXIT')">Exit</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bottombar">
+        <button onclick="press('BACK')" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+        <button onclick="press('HOME')" aria-label="Home"><svg class="i"><use href="#i-home"/></svg></button>
+    </footer>
+</div>
+
+<div class="scrim" id="scrim" onclick="closeSheets()"></div>
+
+<!-- Number pad -->
+<div class="sheet" id="sheet-numpad" role="dialog" aria-label="Number pad">
+    <span class="handle"></span>
+    <div class="numpad">
+        <button onclick="press('1')">1</button><button onclick="press('2')">2</button><button onclick="press('3')">3</button>
+        <button onclick="press('4')">4</button><button onclick="press('5')">5</button><button onclick="press('6')">6</button>
+        <button onclick="press('7')">7</button><button onclick="press('8')">8</button><button onclick="press('9')">9</button>
+        <button onclick="press('DASH')" aria-label="Dash">-</button><button onclick="press('0')">0</button>
+        <button onclick="document.getElementById('extraKeys').classList.toggle('open')" aria-label="More keys">•••</button>
+    </div>
+    <div class="extra-keys" id="extraKeys">
+        <button class="key" onclick="press('LIST')">List</button>
+        <button class="key" onclick="press('INFO')">Info</button>
+        <button class="key" onclick="press('CC')">CC</button>
+        <button class="key" onclick="press('EXIT')">Exit</button>
+    </div>
+    <div class="color-row">
+        <button class="color-key" style="background:var(--c-red)" onclick="press('RED')" aria-label="Red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/></svg></button>
+        <button class="color-key" style="background:var(--c-green)" onclick="press('GREEN')" aria-label="Green"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="2.4"/><circle cx="16" cy="12" r="2.4"/></svg></button>
+        <button class="color-key" style="background:var(--c-yellow)" onclick="press('YELLOW')" aria-label="Yellow"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="2.4"/><circle cx="7.5" cy="15.5" r="2.4"/><circle cx="16.5" cy="15.5" r="2.4"/></svg></button>
+        <button class="color-key" style="background:var(--c-blue)" onclick="press('BLUE')" aria-label="Blue"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="2.4"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/><circle cx="16" cy="16" r="2.4"/></svg></button>
+    </div>
+</div>
+
+<!-- Inputs -->
+<div class="sheet" id="sheet-inputs" role="dialog" aria-label="Inputs">
+    <span class="handle"></span>
+    <h2>Inputs</h2>
+    <div class="list" id="inputList"><div class="empty">Loading…</div></div>
+</div>
+
+<!-- Settings -->
+<div class="sheet" id="sheet-settings" role="dialog" aria-label="Settings">
+    <span class="handle"></span>
+    <h2>Settings</h2>
+    <div class="setting">
+        <div><span class="conn-dot" id="connDot"></span><span id="connText">Not connected</span><div class="sub" id="connSub">TV 192.168.1.106</div></div>
+        <button class="pill-btn" onclick="connectTV()">Reconnect</button>
+    </div>
+    <div class="setting">
+        <label for="speed">Pointer speed</label>
+        <input type="range" id="speed" min="0.5" max="4" step="0.25" oninput="saveSetting('speed', +this.value)">
+    </div>
+    <div class="setting">
+        <label for="scrollSpeed">Scroll speed</label>
+        <input type="range" id="scrollSpeed" min="0.25" max="3" step="0.25" oninput="saveSetting('scrollSpeed', +this.value)">
+    </div>
+    <div class="setting">
+        <div><label for="natural">Natural scrolling</label><div class="sub">Content follows your finger</div></div>
+        <label class="switch"><input type="checkbox" id="natural" onchange="saveSetting('natural', this.checked)"><span></span></label>
+    </div>
+    <div class="setting">
+        <div><label for="haptics">Vibration</label><div class="sub">Android only</div></div>
+        <label class="switch"><input type="checkbox" id="haptics" onchange="saveSetting('haptics', this.checked)"><span></span></label>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
