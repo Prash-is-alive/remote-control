@@ -47,6 +47,7 @@
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
     <symbol id="i-playback" viewBox="0 0 24 24"><path d="M5 5v14l8-7z"/><path d="M15 5v14M19 5v14"/></symbol>
     <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M10 13h.01M14 13h.01M10 16.5h.01M14 16.5h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></symbol>
     <symbol id="m-rew" viewBox="0 0 24 24"><path d="M11 6v12L3 12zM20 6v12l-8-6z"/></symbol>
     <symbol id="m-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
     <symbol id="m-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
@@ -196,6 +197,11 @@
         </button>
     </div>
     <div class="menu-group">
+        <button class="menu-item" data-sheet="about" data-keywords="info information details model firmware software version serial number mac address ip network hardware specs brand">
+            <span class="menu-icon"><svg class="i"><use href="#i-info"/></svg></span>
+            <span class="menu-text"><span class="menu-title">About TV</span><span class="menu-sub">Model, firmware, network, inputs</span></span>
+            <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+        </button>
         <button class="menu-item" data-sheet="settings" data-keywords="preferences connection reconnect pointer scroll vibration install home screen">
             <span class="menu-icon"><svg class="i"><use href="#i-gear"/></svg></span>
             <span class="menu-text"><span class="menu-title">Settings</span><span class="menu-sub">Connection, pointer, scrolling, install</span></span>
@@ -260,6 +266,12 @@
         <button class="key" data-press="GUIDE" data-search="Guide" data-keywords="epg programme schedule">Guide</button>
         <button class="key" data-press="LIST" data-search="Channel list" data-keywords="channels">Channel list</button>
     </div>
+</div>
+
+<div class="sheet" id="sheet-about" role="dialog" aria-label="About TV">
+    <span class="handle"></span>
+    <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>About TV</h2></div>
+    <div id="aboutBody"></div>
 </div>
 
 <!-- Number pad -->

@@ -6,6 +6,7 @@ from flask import Blueprint
 from werkzeug.exceptions import BadRequest
 
 from ..extensions import sleep_timer, status_hub, tv
+from ..services import tv_info
 from ..tv import TVError
 from .responses import body, ok, require
 
@@ -46,6 +47,12 @@ def screen():
     on = bool(body().get('on'))
     tv.set_screen(on)
     return ok(on=on)
+
+
+@bp.get('/tv/info')
+def info():
+    """Model, firmware, hardware, network, inputs and live state, grouped into sections."""
+    return ok(**tv_info.gather(tv))
 
 
 @bp.post('/tv/toast')

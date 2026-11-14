@@ -7,6 +7,7 @@ A phone web app that controls an LG webOS TV over your home Wi-Fi.
 - **Apps and inputs:** launch any installed app, switch HDMI/AV
 - **Live typing:** text appears in the TV's search box as you type; voice input too
 - **YouTube links:** paste a link and it plays on the TV
+- **About TV:** model, brand, serial number, firmware, hardware features, network (IP/MACs), which inputs have something plugged in, live state
 - **Message on TV:** type a short message and it pops up in the corner of the TV screen
 - **Screen off:** picture off, sound keeps playing (for music)
 - **Sleep timer:** the backend turns the TV off after 15 min to 2 h
@@ -50,6 +51,7 @@ remote-control/
 │   ├── services/                features built on the TV client
 │   │   ├── status.py            subscribes to TV changes, broadcasts to every open remote
 │   │   ├── sleep_timer.py
+│   │   ├── tv_info.py           About TV: gathers model/firmware/hardware/network/inputs
 │   │   └── youtube.py           video id from any YouTube link
 │   └── tv/                      LG webOS protocol
 │       ├── connection.py        secure websocket, pairing, request/response routing, subscriptions
@@ -73,7 +75,7 @@ remote-control/
 ## Layout
 
 - **Main screen:** power, Inputs, ☰ menu; VOL, 123, Mute, CH; three swipeable pages (touchpad, arrow pad, apps); Back and Home.
-- **☰ Menu:** every other feature is a row that opens its own panel: Type on TV, YouTube link, Message on TV, Playback, Sleep timer, Screen off, More TV buttons, Settings.
+- **☰ Menu:** every other feature is a row that opens its own panel: Type on TV, YouTube link, Message on TV, Playback, Sleep timer, Screen off, More TV buttons, About TV, Settings.
 
 ### Adding a feature
 
@@ -98,6 +100,7 @@ remote-control/
 | POST | `/api/tv/power` | | Toggle power |
 | POST | `/api/tv/screen` | `{"on": false}` | Screen off / on |
 | GET, POST, DELETE | `/api/tv/sleep` | `{"minutes": 30}` | Read, set (0 cancels), cancel sleep timer |
+| GET | `/api/tv/info` | | TV details grouped into sections (`{title, items: [[label, value]]}`) |
 | POST | `/api/tv/toast` | `{"message": "Dinner's ready"}` | Show a message on the TV screen (max 200 characters) |
 | POST | `/api/tv/button` | `{"name": "MUTE"}` | Press a remote button |
 | POST | `/api/tv/text` | `{"text": "...", "enter": true}` | Type into the TV's text field |

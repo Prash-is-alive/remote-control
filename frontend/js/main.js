@@ -2,6 +2,7 @@
 //   [data-press="NAME"]  press a remote button     [data-hold="NAME"]  press, repeat while held
 //   [data-sheet="name"]  open a bottom sheet       [data-page="N"]     go to page N
 //   [data-action="x"]    run actions[x]            [data-close-sheets] close sheets
+import { initAbout } from './about.js';
 import { initApps, loadApps, loadAppsOnce } from './apps.js';
 import { initConnection, retry } from './connection.js';
 import { initDpad } from './dpad.js';
@@ -57,6 +58,7 @@ initApps();
 initKeyboard();
 initYoutube();
 initMessage();
+initAbout();
 initSleep();
 initInstall();
 initPages(index => { if (index === APPS_PAGE) loadAppsOnce(); });

@@ -435,6 +435,15 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 }
 .flash { animation: flash 1.6s ease-in-out; border-radius: 14px; }
 
+/* About TV */
+.info-group { background: var(--card); border-radius: 18px; padding: 14px 16px 6px; margin-bottom: 12px; }
+.info-group h3 { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+.info-group dl { display: grid; grid-template-columns: auto 1fr; }
+.info-group dt, .info-group dd { padding: 8px 0; border-top: 1px solid #38383b; font-size: 14px; }
+.info-group dt:first-of-type, .info-group dd:first-of-type { border-top: none; }
+.info-group dt { color: var(--muted); padding-right: 16px; }
+.info-group dd { text-align: right; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+
 /* Menu: one row per feature */
 .menu-group { background: var(--card); border-radius: 18px; overflow: hidden; margin-bottom: 12px; }
 .menu-item {
