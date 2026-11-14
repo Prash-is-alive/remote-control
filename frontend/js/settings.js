@@ -1,7 +1,12 @@
 // Per-phone preferences, kept in localStorage (it may be unavailable, e.g. private mode).
 const KEY = 'remoteSettings';
 
-export const settings = { speed: 1.5, scrollSpeed: 1, natural: true, haptics: true, page: 0 };
+export const settings = { speed: 1.5, scrollSpeed: 1, natural: true, haptics: true, leftHanded: true, page: 0 };
+
+/** Settings that change the layout, applied on load and whenever they change. */
+function applyLayout() {
+    document.body.classList.toggle('left-handed', !!settings.leftHanded);
+}
 
 try {
     Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}'));
@@ -23,6 +28,8 @@ export function initSettingsSheet() {
         else el.value = settings[key];
         el.addEventListener(isToggle ? 'change' : 'input', () => {
             saveSetting(key, isToggle ? el.checked : Number(el.value));
+            applyLayout();
         });
     });
+    applyLayout();
 }

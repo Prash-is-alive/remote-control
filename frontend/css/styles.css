@@ -264,14 +264,39 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 @starting-style { .touch-dot { opacity: 0; scale: 0.6; } }     /* lands under the finger */
 .touch-dot.lifting { opacity: 0; scale: 1.25; }                 /* lets go outward */
 
+/* Scroll strip and the ◀ ▶ pair share one side of the pad: the right by default,
+   the left in the left-handed layout (body.left-handed, a Settings switch). */
 .scroll-strip {
     position: absolute; z-index: 2;
-    right: 12px; top: 50%; transform: translateY(-50%);
-    width: 38px; height: min(62%, 300px);
+    right: 12px;
+    top: 16px; bottom: 72px; margin: auto 0; /* centred in the space above the ◀ ▶ pair */
+    width: 38px; height: min(300px, calc(100% - 88px));
     border-radius: 12px;
     background: #7a7a7e;
     touch-action: none;
 }
+
+.pad-arrows {
+    position: absolute; z-index: 2;
+    right: 12px; bottom: 12px;
+    display: flex;
+    border-radius: 22px;
+    background: rgba(255,255,255,.07);
+    overflow: hidden;
+}
+.pad-arrows button {
+    width: 56px; height: 44px;
+    display: grid; place-items: center;
+    color: var(--text);
+    transition: background-color var(--dur-press) var(--ease-out);
+}
+.pad-arrows button + button { border-left: 1px solid rgba(255,255,255,.08); }
+.pad-arrows button:active, .pad-arrows button.held { background: rgba(255,255,255,.14); }
+.pad-arrows svg.i { width: 24px; height: 24px; }
+
+.left-handed .scroll-strip,
+.left-handed .pad-arrows { right: auto; left: 12px; }
+.left-handed .corner-btn.bl { left: auto; right: 8px; } /* page switch moves to the other corner */
 .scroll-thumb {
     position: absolute; left: 3px; right: 3px; top: 50%;
     height: 40%; transform: translateY(-50%);
