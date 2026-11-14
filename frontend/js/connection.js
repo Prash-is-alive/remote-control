@@ -14,6 +14,7 @@ const SLOW_TV_HINT_AFTER = 3000;
 const state = {
     socket: false,        // WebSocket to the backend is open
     tv: null,             // backend reports it's connected to the TV (null = not known yet)
+    tvOff: false,         // backend reports the TV is off/unreachable: a normal state, not an error
     paired: true,         // false until the TV has accepted this remote ("Allow" prompt)
     tvConnecting: false,  // a /tv/connect request is in flight
     tvFailed: false,      // the last /tv/connect failed
@@ -24,7 +25,9 @@ let timer = null;
 
 function render() {
     clearTimeout(timer);
-    if (state.socket && state.tv === true) {
+    // Healthy: backend reachable and either talking to the TV or knowing it's off
+    // (the now-bar then says "TV is off"; the power button wakes it).
+    if (state.socket && (state.tv === true || (state.tvOff && !state.tvConnecting))) {
         state.failingSince = null;
         setBanner(null);
         setDetail('');
@@ -89,10 +92,12 @@ export function initConnection() {
     });
     on('status', s => {
         state.tv = !!s.connected;
+        state.tvOff = !s.connected && s.power === 'off';
         state.paired = s.paired !== false;
-        if (s.connected) state.tvFailed = false; // e.g. the TV came back on: the backend reconnected by itself
-        // The backend isn't connected to the TV: ask it to connect (first time this shows the pairing prompt).
-        if (!s.connected && !state.tvConnecting && !state.tvFailed) connectTV();
+        if (s.connected || state.tvOff) state.tvFailed = false; // known state: nothing to report
+        // Not connected and not known to be off: ask the backend to connect
+        // (the first time, this shows the pairing prompt on the TV).
+        if (!s.connected && !state.tvOff && !state.tvConnecting && !state.tvFailed) connectTV();
         render();
     });
     render();

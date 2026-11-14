@@ -29,6 +29,19 @@ logger = logging.getLogger(__name__)
 SSL_OPTS = {'cert_reqs': ssl.CERT_NONE, 'check_hostname': False}  # the TV uses a self-signed cert
 
 
+TV_UNREACHABLE = 'The TV is off or not reachable'
+
+
+def friendly_error(exc):
+    """Turn low-level network errors ("[Errno 64] Host is down", timeouts, refused) into a
+    message people understand. Anything else (e.g. a pairing error from the TV) is kept."""
+    if isinstance(exc, TVError):
+        return str(exc)
+    if isinstance(exc, (OSError, websocket.WebSocketException)):
+        return TV_UNREACHABLE
+    return str(exc) or exc.__class__.__name__
+
+
 def open_socket(url, timeout=5):
     """Open a websocket to the TV. No Origin header: the TV rejects it with "invalid origin"."""
     return websocket.create_connection(url, timeout=timeout, sslopt=SSL_OPTS, suppress_origin=True)
@@ -38,8 +51,10 @@ class SSAPConnection:
     CONNECT_TIMEOUT = 5
     PAIRING_TIMEOUT = 60   # time to press "Allow" on the TV
     REQUEST_TIMEOUT = 6
-    IDLE_PING = 15         # ping the TV after this many quiet seconds
-    DEAD_AFTER = 40        # give up on the socket after this many silent seconds
+    # A TV that powers off just vanishes from the network without closing the socket, so silence
+    # is the only signal. Ping when idle; a socket that stays silent (not even a pong) is dead.
+    IDLE_PING = 5          # ping the TV after this many quiet seconds
+    DEAD_AFTER = 12        # give up on the socket after this many silent seconds
 
     def __init__(self, ip, port, key_file):
         self.ip = ip
@@ -53,6 +68,7 @@ class SSAPConnection:
         self.on_disconnect = []  # callbacks run (in the event thread) when the socket drops
 
         self._ws = None
+        self._hold_until = 0     # monotonic time before which connect() refuses (TV shutting down)
         self._ids = itertools.count(1)
         self._pending = {}       # request id -> [Event, response]
         self._subs = {}          # subscription id -> (uri, payload, callback)
@@ -81,14 +97,17 @@ class SSAPConnection:
         with self._connect_lock:
             if self.connected:
                 return True
+            if time.monotonic() < self._hold_until:
+                self.last_error = 'The TV is turning off'
+                return False
             ws = None
             try:
                 ws = open_socket(f'wss://{self.ip}:{self.port}/', self.CONNECT_TIMEOUT)
                 self._register(ws)
                 ws.settimeout(self.IDLE_PING)
             except Exception as e:
-                self.last_error = str(e) or e.__class__.__name__
-                (logger.debug if quiet else logger.error)("Could not connect to TV: %s", self.last_error)
+                self.last_error = friendly_error(e)
+                (logger.debug if quiet else logger.warning)("Could not connect to TV: %s", e)
                 if ws:
                     ws.abort()
                 return False
@@ -103,9 +122,21 @@ class SSAPConnection:
         self._fire(self.on_connect)
         return True
 
-    def close(self):
+    def close(self, reason='closed'):
         if self._ws:
-            self._drop(self._ws, 'closed')
+            self._drop(self._ws, reason)
+
+    def hold_off(self, seconds):
+        """Refuse to (re)connect for a while, e.g. while the TV shuts down: it stays reachable for
+        several seconds after turnOff, and a connection made then would just go stale."""
+        self._hold_until = time.monotonic() + seconds
+
+    def release_hold(self):
+        self._hold_until = 0
+
+    @property
+    def holding(self):
+        return time.monotonic() < self._hold_until
 
     def _registration_msg(self):
         msg = copy.deepcopy(REGISTRATION_MESSAGE)
@@ -162,7 +193,7 @@ class SSAPConnection:
                     opcode, data = ws.recv_data(control_frame=True)
                 except websocket.WebSocketTimeoutException:
                     if time.monotonic() - last_rx > self.DEAD_AFTER:
-                        reason = 'TV stopped responding'
+                        reason = TV_UNREACHABLE
                         break
                     with self._send_lock:
                         ws.ping()
@@ -178,7 +209,8 @@ class SSAPConnection:
                     continue
                 self._dispatch(msg)
         except Exception as e:
-            reason = str(e) or e.__class__.__name__
+            logger.info("TV socket closed: %s", e)
+            reason = friendly_error(e)
         self._drop(ws, reason)
 
     def _dispatch(self, msg):
@@ -221,8 +253,9 @@ class SSAPConnection:
             with self._send_lock:
                 ws.send(json.dumps(msg))
         except (websocket.WebSocketException, OSError) as e:
-            self._drop(ws, f'Connection lost: {e}')
-            raise TVError(f'Connection lost: {e}')
+            logger.warning("Send to TV failed: %s", e)
+            self._drop(ws, friendly_error(e))
+            raise TVError(friendly_error(e))
 
     def request(self, uri, payload=None, timeout=None):
         """Send an ssap:// request and return the response payload. Raises TVError."""

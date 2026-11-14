@@ -32,6 +32,7 @@ class LGWebOSTV:
         self._icon_urls = {}    # app or input id -> icon URL on the TV
         self._icon_cache = {}   # icon URL -> (bytes, content type)
         self._names = {}        # appId -> display name (apps and inputs)
+        self.on_wake = []       # callbacks run after a Wake-on-LAN packet is sent
 
     # ---------- connection ----------
     @property
@@ -56,11 +57,23 @@ class LGWebOSTV:
         return self.conn.subscribe(uri, callback, payload)
 
     # ---------- power & screen ----------
-    def power_state(self):
-        return self.request('com.webos.service.tvpower/power/getPowerState').get('state')
+    POWER_OFF_GRACE = 20  # seconds the TV takes to shut down and leave the network
+    POWER_PROBE_TIMEOUT = 2
+
+    def power_state(self, timeout=None):
+        return self.request('com.webos.service.tvpower/power/getPowerState', timeout=timeout).get('state')
+
+    @property
+    def turning_off(self):
+        """True for a short while after we turned the TV off."""
+        return self.conn.holding
 
     def power_off(self):
         self.request('system/turnOff')
+        # The TV keeps answering for a few seconds, then vanishes without closing the socket.
+        # Drop the connection now and don't reconnect until it has really gone.
+        self.conn.hold_off(self.POWER_OFF_GRACE)
+        self.conn.close('TV turned off')
 
     def wake_on_lan(self):
         if not self.mac:
@@ -72,18 +85,31 @@ class LGWebOSTV:
             for addr in ('255.255.255.255', self.ip.rsplit('.', 1)[0] + '.255'):
                 s.sendto(packet, (addr, 9))
         logger.info("Sent Wake-on-LAN packet to %s", self.mac)
+        for callback in self.on_wake:
+            callback()
 
     def toggle_power(self):
-        """Turn off if on (or screen off), otherwise wake. Returns True if the TV is now turning on."""
+        """Turn off if on (or screen off), otherwise wake. Returns True if the TV is now turning on.
+
+        Anything other than a clear "I'm on" answer counts as off: a TV that doesn't answer
+        within 2 s is off or shutting down, and waking a TV that's already on is harmless.
+        """
+        if self.turning_off:
+            # Power pressed again right after turning off: wake it back up.
+            self.conn.release_hold()
+            self.wake_on_lan()
+            return True
         state = None
         if self.connect(quiet=True):
             try:
-                state = self.power_state()
+                state = self.power_state(timeout=self.POWER_PROBE_TIMEOUT)
             except TVError:
-                state = 'Active'
+                state = None
         if state in SCREEN_ON_STATES | SCREEN_OFF_STATES:
             self.power_off()
             return False
+        if self.connected:
+            self.conn.close('TV not answering')  # stale socket from before the TV went off
         self.wake_on_lan()
         return True
 

@@ -4,7 +4,8 @@ import { api } from './api.js';
 import { press } from './remote.js';
 import { settings } from './settings.js';
 import { bufferedAmount, isOpen, send } from './socket.js';
-import { $, haptic } from './ui.js';
+import { TV_OFF_MESSAGE, tvIsOff } from './status.js';
+import { $, haptic, toast } from './ui.js';
 
 const move = { dx: 0, dy: 0, sx: 0, sy: 0 };
 let frameQueued = false;
@@ -19,6 +20,10 @@ function queueFlush() {
 
 function flush() {
     frameQueued = false;
+    if (tvIsOff()) { // nothing to move; drop it rather than send a stream of failing commands
+        move.dx = move.dy = move.sx = move.sy = 0;
+        return;
+    }
     const dx = Math.trunc(move.dx), dy = Math.trunc(move.dy);
     const sx = Math.trunc(move.sx), sy = Math.trunc(move.sy);
     if (!dx && !dy && !sx && !sy) return;
@@ -47,6 +52,10 @@ function addScroll(fingerDx, fingerDy) {
 
 function click() {
     haptic();
+    if (tvIsOff()) {
+        toast(TV_OFF_MESSAGE);
+        return;
+    }
     flush(); // land pending movement first; the socket keeps order
     if (!send('c')) api('/tv/pointer/click', { method: 'POST' }).catch(() => {});
 }

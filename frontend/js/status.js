@@ -9,6 +9,9 @@ let sleepEndsAt = null;
 let tick = null;
 
 export const getStatus = () => status;
+/** The backend says the TV is off (or unreachable). Controls then explain instead of erroring. */
+export const tvIsOff = () => status.connected === false && status.power === 'off';
+export const TV_OFF_MESSAGE = 'The TV is off · press power to turn it on';
 export const getSleepRemaining = () => (sleepEndsAt ? Math.max(0, (sleepEndsAt - Date.now()) / 1000) : null);
 export const onStatus = fn => listeners.add(fn);
 
@@ -25,8 +28,8 @@ function render() {
 
     $('nowBar').classList.toggle('live', live);
     $('nowTitle').textContent = s.connected == null ? 'Connecting…'
+        : s.power === 'off' ? 'TV is off · press power to turn it on'
         : !s.connected ? 'TV not connected'
-        : s.power === 'off' ? 'TV is off'
         : s.appTitle || 'Home screen';
 
     const vol = $('volValue');

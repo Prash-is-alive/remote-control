@@ -1,11 +1,16 @@
 // Buttons, power and screen.
 import { api } from './api.js';
 import { send } from './socket.js';
+import { TV_OFF_MESSAGE, tvIsOff } from './status.js';
 import { haptic, toast } from './ui.js';
 
 /** Press a remote button. Uses the WebSocket when open, HTTP otherwise. */
 export async function press(name) {
     haptic();
+    if (tvIsOff()) {
+        toast(TV_OFF_MESSAGE);
+        return;
+    }
     if (send(`b ${name}`)) return;
     try {
         await api('/tv/button', { method: 'POST', body: { name } });

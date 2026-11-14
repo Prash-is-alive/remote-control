@@ -8,6 +8,7 @@ reconnects to the TV when it comes back (e.g. after being turned on).
 import json
 import logging
 import threading
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,8 @@ class _Client:
 class StatusHub:
     RECONNECT_MIN = 5
     RECONNECT_MAX = 30
+    WAKING_INTERVAL = 2   # after Wake-on-LAN, retry this often...
+    WAKING_FOR = 60       # ...for this long, so the remote shows the TV as soon as it's up
 
     def __init__(self, tv, sleep_timer_remaining=lambda: None):
         self.tv = tv
@@ -43,6 +46,8 @@ class StatusHub:
         self._clients = {}
         self._lock = threading.Lock()
         self._started = False
+        self._kick = threading.Event()
+        self._waking_until = 0
         self.state = {
             'connected': False,
             'power': None,       # on | screenOff | off
@@ -53,6 +58,7 @@ class StatusHub:
         }
         tv.conn.on_connect.append(self._on_connect)
         tv.conn.on_disconnect.append(self._on_disconnect)
+        tv.on_wake.append(self._on_wake)
         tv.subscribe('audio/getVolume', self._on_volume)
         tv.subscribe('com.webos.applicationManager/getForegroundAppInfo', self._on_app)
         tv.subscribe('com.webos.service.tvpower/power/getPowerState', self._on_power)
@@ -123,15 +129,22 @@ class StatusHub:
         self._started = True
         threading.Thread(target=self._keep_connected, daemon=True, name='tv-reconnect').start()
 
+    def _on_wake(self):
+        self._waking_until = time.monotonic() + self.WAKING_FOR
+        self._kick.set()
+
     def _keep_connected(self):
         delay = self.RECONNECT_MIN
-        stop = threading.Event()
         while True:
             if self.tv.connected:
                 delay = self.RECONNECT_MIN
-            elif self.tv.paired:
+            elif self.tv.paired and not self.tv.turning_off:
                 if self.tv.connect(quiet=True):
                     delay = self.RECONNECT_MIN
                 else:
+                    # Not reachable: as far as the remote is concerned the TV is off.
+                    self._update(power='off')
                     delay = min(delay * 2, self.RECONNECT_MAX)
-            stop.wait(delay)
+            waking = time.monotonic() < self._waking_until
+            self._kick.wait(self.WAKING_INTERVAL if waking else delay)
+            self._kick.clear()

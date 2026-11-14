@@ -5,7 +5,7 @@ import threading
 
 import websocket
 
-from .connection import open_socket
+from .connection import friendly_error, open_socket
 from .errors import TVError
 
 logger = logging.getLogger(__name__)
@@ -66,7 +66,7 @@ class PointerInput:
                     logger.warning("Pointer socket error (%s), reopening", e)
                     self._close_locked()
                     if attempt:
-                        raise TVError(f'Pointer input failed: {e}')
+                        raise TVError(friendly_error(e))
 
     def _close_locked(self):
         if self._ws is not None:
