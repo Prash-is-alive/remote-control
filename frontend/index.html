@@ -81,10 +81,12 @@
     </div>
 
     <section class="controls">
-        <div class="rocker">
-            <button data-hold="VOLUMEUP" aria-label="Volume up"><svg class="i"><use href="#i-plus"/></svg></button>
+        <!-- Volume: tap + / − to step (hold repeats), or press anywhere and drag up/down to slide (js/volume.js) -->
+        <div class="rocker vol-rocker" id="volRocker" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="-1">
+            <div class="vol-fill" id="volFill" aria-hidden="true"></div>
+            <button data-vol-step="1" aria-label="Volume up"><svg class="i"><use href="#i-plus"/></svg></button>
             <div class="label">VOL<small id="volValue" aria-live="polite"></small></div>
-            <button data-hold="VOLUMEDOWN" aria-label="Volume down"><svg class="i"><use href="#i-minus"/></svg></button>
+            <button data-vol-step="-1" aria-label="Volume down"><svg class="i"><use href="#i-minus"/></svg></button>
         </div>
         <div class="mid">
             <button data-sheet="numpad" aria-label="Number pad">

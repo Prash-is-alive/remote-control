@@ -129,6 +129,10 @@ class LGWebOSTV:
             return
         self.request('com.webos.service.tvpower/power/' + ('turnOnScreen' if on else 'turnOffScreen'))
 
+    # ---------- volume ----------
+    def set_volume(self, level):
+        self.request('audio/setVolume', {'volume': max(0, min(100, int(level)))})
+
     # ---------- pointer & buttons ----------
     def button(self, name):
         self.pointer.button(name)

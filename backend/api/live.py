@@ -3,6 +3,7 @@
 Browser -> server (compact text, sent at up to 60 per second):
     m dx dy     move pointer          s dx dy   scroll
     c           click                 b NAME    press a remote button
+    v N         set volume to N (0-100), sent while dragging the VOL control
     t <text>    insert text           d N       delete N characters
     k           press Enter in the TV's text field
     p           ping
@@ -42,6 +43,8 @@ def handle(msg):
         if name not in ALLOWED_BUTTONS:
             return {'type': 'error', 'message': f'Unknown button: {name}'}
         tv.button(name)
+    elif kind == 'v':
+        tv.set_volume(clamp(parts[1], 0, 100))
     elif kind == 'd':
         tv.delete_chars(clamp(parts[1], 0, 500))
     elif kind == 'k':

@@ -33,6 +33,14 @@ def button():
     return ok(name=name)
 
 
+@bp.post('/volume')
+def volume():
+    """{"volume": 25}: set an exact volume (0-100)."""
+    level = clamp(require(body(), 'volume', int), 0, 100)
+    tv.set_volume(level)
+    return ok(volume=level)
+
+
 @bp.post('/text')
 def text():
     """Type text into the TV's focused text field: {"text": "...", "enter": true}"""

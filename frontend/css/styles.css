@@ -579,6 +579,33 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 .mid button:active { transform: scale(0.97); }
 .numpad button:active { transform: scale(0.92); }
 .bottombar button:active { transform: scale(0.97); }
+/* ==========================================================================
+   Volume rocker = slider. The fill shows the level; press and drag to slide.
+   ========================================================================== */
+.vol-rocker { position: relative; touch-action: none; }
+.vol-rocker > button, .vol-rocker > .label { position: relative; z-index: 1; }
+.vol-fill {
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,.09);
+    transform-origin: bottom;
+    transform: scaleY(var(--level, 0));                 /* compositor-only, no layout */
+    transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    pointer-events: none;
+}
+.vol-rocker.muted .vol-fill { background: rgba(255,107,97,.10); }
+.vol-rocker { transition: transform var(--dur-fast) var(--ease-out); }
+.vol-rocker.scrubbing { transform: scale(1.03); }      /* grows under the finger, like Control Center */
+.vol-rocker.scrubbing .vol-fill { background: rgba(255,255,255,.2); transition: background-color var(--dur-fast) var(--ease-out); } /* 1:1 while dragging: no transform easing */
+.vol-rocker.scrubbing .label small { font-size: 22px; font-weight: 600; color: var(--text); min-height: 26px; }
+.vol-rocker .label small { transition: font-size var(--dur-fast) var(--ease-out); }
+.vol-rocker > button:active:not(.pressed) { background: none; } /* a press may turn into a drag: JS decides */
+.vol-rocker > button.pressed { background: var(--surface-press); }
+
+@media (prefers-reduced-motion: reduce) {
+    .vol-rocker.scrubbing { transform: none; }
+    .vol-rocker .label small { transition: none; }
+}
+
 /* Mute ↔ muted is a state change, not a press: a calmer cross-fade */
 .mid .mute-btn { transition-property: transform, background-color, color; transition-duration: var(--dur-press), var(--dur-fast), var(--dur-fast); }
 

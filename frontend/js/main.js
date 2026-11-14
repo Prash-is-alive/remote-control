@@ -19,6 +19,7 @@ import { initSleep } from './sleep.js';
 import { on } from './socket.js';
 import { getStatus, initStatus } from './status.js';
 import { initTouchpad } from './touchpad.js';
+import { initVolume } from './volume.js';
 import { toast } from './ui.js';
 import { initYoutube } from './youtube.js';
 
@@ -56,6 +57,7 @@ initSheets();
 initMenu();
 initStatus();
 initTouchpad();
+initVolume();
 initDpad();
 initApps();
 initKeyboard();

@@ -2,7 +2,7 @@
 
 A phone web app that controls an LG webOS TV over your home Wi-Fi.
 
-- **Remote:** touchpad pointer, arrow pad, volume/channel, number and color keys, playback, Back/Home
+- **Remote:** touchpad pointer with ◀ ▶ and a scroll strip (left-handed layout by default), arrow pad, VOL rocker that doubles as a slider (drag it), channel, number and color keys, playback, Back/Home
 - **Live status:** what's on screen, volume and mute, screen-off state, sleep timer. Updates instantly, even when someone uses the physical remote
 - **Apps and inputs:** launch any installed app, switch HDMI/AV
 - **Live typing:** text appears in the TV's search box as you type; voice input too
@@ -103,6 +103,7 @@ remote-control/
 | GET | `/api/tv/info` | | TV details grouped into sections (`{title, items: [[label, value]]}`) |
 | POST | `/api/tv/toast` | `{"message": "Dinner's ready"}` | Show a message on the TV screen (max 200 characters) |
 | POST | `/api/tv/button` | `{"name": "MUTE"}` | Press a remote button |
+| POST | `/api/tv/volume` | `{"volume": 25}` | Set an exact volume (the VOL slider uses `v N` on the socket) |
 | POST | `/api/tv/text` | `{"text": "...", "enter": true}` | Type into the TV's text field |
 | POST | `/api/tv/keyboard` | `{"delete": 1, "insert": "a", "enter": false}` | Live-typing edit |
 | POST | `/api/tv/pointer/move`, `/click`, `/scroll` | `{"dx": 5, "dy": 0}` | Pointer |
