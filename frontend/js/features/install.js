@@ -1,6 +1,6 @@
 // "Add to Home Screen". Chrome only offers a one-tap install prompt on HTTPS pages;
 // otherwise the Settings sheet shows the manual steps for each platform.
-import { $ } from './ui.js';
+import { $ } from '../ui/helpers.js';
 
 let deferredPrompt = null;
 

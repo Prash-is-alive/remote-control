@@ -9,18 +9,19 @@ from ..extensions import tv
 from .responses import body, clamp, ok, require
 
 bp = Blueprint('remote', __name__, url_prefix='/api/tv')
+logger = logging.getLogger(__name__)
 
-# Remote buttons the web app may press
-ALLOWED_BUTTONS = {
+ALLOWED_BUTTONS = frozenset({
     'UP', 'DOWN', 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'HOME', 'MENU', 'EXIT', 'INFO',
     'MUTE', 'VOLUMEUP', 'VOLUMEDOWN', 'CHANNELUP', 'CHANNELDOWN',
     'PLAY', 'PAUSE', 'STOP', 'REWIND', 'FASTFORWARD',
     'RED', 'GREEN', 'YELLOW', 'BLUE', 'ASTERISK', 'CC', 'DASH', 'GUIDE', 'LIST',
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-}
+})
 
 
 def check_button(name):
+    """The button name in upper case; 400 Bad Request if it isn't an allowed remote button."""
     name = str(name or '').upper()
     if name not in ALLOWED_BUTTONS:
         raise BadRequest(f'Unknown button: {name}')
@@ -31,7 +32,7 @@ def check_button(name):
 def button():
     """{"name": "MUTE"}"""
     name = check_button(body().get('name'))
-    logging.getLogger(__name__).info("remote: button %s (http)", name)
+    logger.info("remote: button %s (http)", name)
     tv.button(name)
     return ok(name=name)
 

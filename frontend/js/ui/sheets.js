@@ -1,14 +1,11 @@
-// Bottom sheets: open with [data-sheet="name"], close by tapping outside, Escape, or dragging down.
-// The Menu sheet lists every extra feature; each opens its own sheet with a back button to the menu.
-// A field marked [data-autofocus] gets focus when its sheet opens (this runs inside the tap,
-// which is what lets iOS show the keyboard).
-//
-// Motion:
-//   open / close        CSS transition on transform, iOS drawer curve (styles.css), interruptible
-//   sheet -> sheet      the new sheet slides in from the right (forward) or left (back to Menu)
-//   drag to dismiss     handle + title row track the finger 1:1, the scrim fades with it,
-//                       pulling up rubber-bands, release dismisses on distance OR a flick
-import { $ } from './ui.js';
+// Bottom sheets. Open with [data-sheet="name"]; close by tapping outside, Escape, or dragging down.
+//   open / close     CSS transform transition with the iOS drawer curve (interruptible)
+//   sheet -> sheet   swaps in place: forward slides in from the right, back to the Menu from the left
+//   drag to dismiss  the handle and title row track the finger 1:1, the scrim fades with it,
+//                    pulling up rubber-bands, and release dismisses on distance or a flick
+// A field marked [data-autofocus] is focused when its sheet opens; this runs inside the tap,
+// which is what lets iOS show the keyboard.
+import { $ } from './helpers.js';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
@@ -20,8 +17,6 @@ export function openSheet(name) {
     blurInsideSheet();
 
     if (current) {
-        // Switching inside the sheet stack: swap in place instead of dropping one sheet and raising
-        // another. Forward slides in from the right, back to the Menu from the left.
         const fromX = name === 'menu' ? -24 : 24;
         current.classList.add('no-anim');
         next.classList.add('no-anim');
@@ -77,7 +72,7 @@ function trackKeyboard() {
     update();
 }
 
-/** Progressive resistance past a boundary (Apple's rubber-band): the further you pull, the less it follows. */
+/** Rubber-band resistance: the further past the boundary, the less the sheet follows. */
 function rubberband(overshoot, dimension, constant = 0.55) {
     return (overshoot * dimension * constant) / (dimension + constant * overshoot);
 }
@@ -90,7 +85,6 @@ function enableDragToDismiss(sheet) {
     let drag = null;
 
     const start = e => {
-        // Buttons in the title row (back) and form fields stay tappable.
         if (e.button > 0 || e.target.closest('button, input, a')) return;
         drag = {
             id: e.pointerId,
@@ -106,14 +100,14 @@ function enableDragToDismiss(sheet) {
         if (!drag || e.pointerId !== drag.id) return;
         const dy = e.clientY - drag.startY;
         if (!drag.moved) {
-            if (Math.abs(dy) < 4) return; // small hysteresis so a tap isn't a drag
+            if (Math.abs(dy) < 4) return; // a tap is not a drag
             drag.moved = true;
-            sheet.classList.add('no-anim'); // track 1:1: no easing while the finger is down
+            sheet.classList.add('no-anim'); // no easing while the finger is down
             scrim.style.transition = 'none';
         }
         const y = dy >= 0 ? dy : -rubberband(-dy, drag.height);
         sheet.style.transform = `translateY(${y}px)`;
-        scrim.style.opacity = String(1 - Math.max(0, y) / drag.height); // linked to the drag, one source of truth
+        scrim.style.opacity = String(1 - Math.max(0, y) / drag.height);
         drag.samples.push({ y: e.clientY, t: e.timeStamp });
         if (drag.samples.length > 5) drag.samples.shift();
     };
@@ -128,7 +122,7 @@ function enableDragToDismiss(sheet) {
         const velocity = last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
         const dy = e.clientY - startY;
 
-        // Release: hand back to the CSS transition, which animates from where the finger left it.
+        // Hand back to the CSS transition, which animates from where the finger let go.
         sheet.classList.remove('no-anim');
         scrim.style.transition = '';
         sheet.style.transform = '';
@@ -146,8 +140,8 @@ function enableDragToDismiss(sheet) {
 
 export function initSheets() {
     trackKeyboard();
-    // Buttons marked [data-keep-focus] (send, enter, clear next to a text box) must not take focus
-    // away from the box: on iOS that closes the keyboard, and it can't be reopened after an await.
+    // Buttons marked [data-keep-focus] must not take focus from the text box beside them:
+    // on iOS that closes the keyboard, and it can't be reopened after an await.
     document.addEventListener('pointerdown', e => {
         if (e.target.closest('[data-keep-focus]') && document.activeElement?.matches('input, textarea')) {
             e.preventDefault();

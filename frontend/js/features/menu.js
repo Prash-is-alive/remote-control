@@ -1,10 +1,10 @@
-// Menu search. Matches menu rows (title, subtitle, data-keywords) and any control inside a sheet
-// marked [data-search="Label"] (plus optional data-keywords). Picking a control opens its sheet
-// and highlights it. New features become searchable just by adding those attributes.
-import { openSheet } from './sheets.js';
-import { $, haptic } from './ui.js';
+// Menu search: matches menu rows (title, subtitle, data-keywords) and any control inside a sheet
+// marked [data-search="Label"] (plus optional data-keywords). Choosing a control opens its sheet
+// and highlights it, so new features become searchable just by adding those attributes.
+import { openSheet } from '../ui/sheets.js';
+import { $, haptic } from '../ui/helpers.js';
 
-const normalize = text => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 function controlsIndex() {
     return [...document.querySelectorAll('.sheet [data-search]')].map(el => {
@@ -82,11 +82,9 @@ export function initMenu() {
     input.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            // Enter opens the first match
             document.querySelector('#sheet-menu .menu-item:not([hidden])')?.click();
         }
     });
-    // Start fresh each time the menu opens.
     $('sheet-menu').addEventListener('sheet:open', () => {
         input.value = '';
         search();

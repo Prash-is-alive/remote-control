@@ -1,5 +1,6 @@
-import { iconUrl } from './api.js';
-import { settings } from './settings.js';
+// Small DOM and feedback helpers shared by every module.
+import { iconUrl } from '../core/api.js';
+import { settings } from '../core/settings.js';
 
 export const $ = id => document.getElementById(id);
 

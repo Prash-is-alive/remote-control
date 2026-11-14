@@ -1,7 +1,7 @@
 // Paste a YouTube link, play it on the TV.
-import { api } from './api.js';
-import { closeSheets } from './sheets.js';
-import { $, haptic, toast } from './ui.js';
+import { api } from '../core/api.js';
+import { closeSheets } from '../ui/sheets.js';
+import { $, haptic, toast } from '../ui/helpers.js';
 
 export function initYoutube() {
     const form = $('youtubeForm');
@@ -20,8 +20,8 @@ export function initYoutube() {
             field.value = '';
             field.blur();
             closeSheets();
-        } catch (err) {
-            toast(err.message);
+        } catch (e) {
+            toast(e.message);
         }
     });
 }

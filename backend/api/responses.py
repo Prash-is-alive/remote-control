@@ -15,13 +15,14 @@ def body():
 
 
 def require(data, key, kind=str):
+    """data[key] converted with `kind`; 400 Bad Request if it is missing or invalid."""
     value = data.get(key)
     if value is None or value == '':
         raise BadRequest(f'Missing "{key}"')
     try:
         return kind(value)
-    except (TypeError, ValueError):
-        raise BadRequest(f'Invalid "{key}"')
+    except (TypeError, ValueError) as e:
+        raise BadRequest(f'Invalid "{key}"') from e
 
 
 def clamp(value, low, high):

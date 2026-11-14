@@ -60,7 +60,7 @@ class StatusHub:
         tv.conn.on_disconnect.append(self._on_disconnect)
         tv.on_wake.append(self._on_wake)
         tv.subscribe('audio/getVolume', self._on_volume)
-        tv.subscribe(tv.FOREGROUND_URI, self._on_app, tv.FOREGROUND_PAYLOAD)
+        tv.subscribe(tv.FOREGROUND_URI, self._on_app, dict(tv.FOREGROUND_PAYLOAD))
         tv.subscribe('com.webos.service.tvpower/power/getPowerState', self._on_power)
 
     # ---------- browser clients ----------

@@ -1,6 +1,6 @@
 import { API_BASE } from './config.js';
 
-export class ApiError extends Error {}
+class ApiError extends Error {}
 
 /** Call the backend. Resolves to the JSON body; rejects with ApiError carrying a readable message. */
 export async function api(path, { method = 'GET', body } = {}) {

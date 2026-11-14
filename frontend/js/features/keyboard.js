@@ -1,14 +1,14 @@
-// Live typing: every edit in the phone's text box is mirrored into the TV's focused text field.
-// We diff the box against what the TV already has and send only "delete N" + "insert text".
-import { api } from './api.js';
-import { isOpen, send } from './socket.js';
-import { $, haptic, toast } from './ui.js';
+// Live typing: edits in the phone's text box are mirrored into the TV's focused text field by
+// diffing against what the TV already has and sending only "delete N" and "insert text".
+import { api } from '../core/api.js';
+import { isOpen, send } from '../core/socket.js';
+import { $, haptic, toast } from '../ui/helpers.js';
 
 let onTv = [];                     // characters we believe are in the TV's field (code points)
 let httpQueue = Promise.resolve(); // keeps HTTP fallback edits in order
 
 function sendEdit({ remove = 0, insert = '', enter = false }) {
-    if (isOpen()) { // commands on the socket arrive in order
+    if (isOpen()) { // the socket keeps commands in order
         if (remove) send(`d ${remove}`);
         if (insert) send(`t ${insert}`);
         if (enter) send('k');
@@ -45,7 +45,7 @@ function clearText() {
     $('liveText').focus();
 }
 
-// ---------- voice ----------
+// Voice input (Web Speech API)
 let recognition = null;
 let listening = false;
 

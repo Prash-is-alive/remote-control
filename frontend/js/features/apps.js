@@ -1,8 +1,8 @@
-// Installed apps grid with search, in the Apps sheet (bottom bar). The app on screen is outlined (kept live by status updates).
-import { api } from './api.js';
-import { closeSheets } from './sheets.js';
-import { onStatus } from './status.js';
-import { $, emptyMessage, haptic, iconImage, toast } from './ui.js';
+// Apps sheet (opened from the bottom bar): installed apps with search; the app on screen is outlined.
+import { api } from '../core/api.js';
+import { closeSheets } from '../ui/sheets.js';
+import { onStatus } from '../state/status.js';
+import { $, emptyMessage, haptic, iconImage, toast } from '../ui/helpers.js';
 
 let apps = [];
 let foreground = null;
@@ -22,7 +22,7 @@ export async function loadApps() {
     }
 }
 
-export function loadAppsOnce() {
+function loadAppsOnce() {
     if (!loaded) loadApps();
 }
 
@@ -50,7 +50,7 @@ async function launch(app) {
     try {
         await api('/tv/apps/launch', { method: 'POST', body: { id: app.id } });
         toast(`Opening ${app.title}`);
-        closeSheets(); // the app is on the TV now; back to the remote
+        closeSheets();
     } catch (e) {
         toast(e.message);
     }
@@ -58,7 +58,6 @@ async function launch(app) {
 
 export function initApps() {
     $('appFilter').addEventListener('input', render);
-    // Opened from the bottom bar: load once, start each visit with an empty search.
     $('sheet-apps').addEventListener('sheet:open', () => {
         if ($('appFilter').value) {
             $('appFilter').value = '';

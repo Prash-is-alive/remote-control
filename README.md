@@ -62,14 +62,22 @@ remote-control/
 ├── frontend/                    static files, no build step
 │   ├── index.html
 │   ├── manifest.webmanifest     Add to Home Screen
-│   ├── icons/
+│   ├── assets/icons/
 │   ├── css/styles.css
-│   └── js/                      ES modules: main.js wires everything; one module per feature
+│   └── js/                      ES modules
+│       ├── main.js              entry point: initialises modules, wires data-* attributes
+│       ├── core/                api client, config, WebSocket, settings
+│       ├── state/               live TV status, connection banner
+│       ├── ui/                  DOM helpers, bottom sheets, swipe pages
+│       ├── controls/            buttons and press-and-hold, touchpad, arrow pad, volume
+│       └── features/            one module per feature (apps, inputs, keyboard, pairing, ...)
 ├── scripts/serve_frontend.py    serves frontend/ on port 8080 with caching off
-├── tests/                       python -m unittest discover -s tests -t .
+├── tests/                       unit tests (no TV needed); e2e/ drives the UI in headless Chrome
 ├── data/                        tv_client_key.json (git-ignored; keep it private)
-├── start-server.sh
-└── requirements.txt
+├── start-server.sh              starts both servers
+├── pyproject.toml               project metadata and lint settings
+├── requirements.txt             runtime dependencies
+└── requirements-dev.txt         development tools
 ```
 
 ## Layout
@@ -80,7 +88,7 @@ remote-control/
 ### Adding a feature
 
 1. Backend: a method on `LGWebOSTV` (`backend/tv/client.py`) and a route in the matching `backend/api/*.py` module.
-2. Frontend: a row in the Menu sheet and a `<div class="sheet" id="sheet-yourfeature">` in `frontend/index.html` (copy an existing one, including its back button), plus `frontend/js/yourfeature.js` with an `initYourFeature()` called from `main.js`.
+2. Frontend: a row in the Menu sheet and a `<div class="sheet" id="sheet-yourfeature">` in `frontend/index.html` (copy an existing one, including its back button), plus `frontend/js/features/yourfeature.js` with an `initYourFeature()` called from `main.js`.
 3. Search: give the menu row a `data-keywords="extra words"` attribute, and any control inside the sheet `data-search="Label"` (optionally `data-keywords`). The menu search box finds them automatically and jumps to them.
 
 ## How it works
@@ -117,13 +125,18 @@ remote-control/
 | GET | `/api/tv/icon/<id>` | | App or input icon |
 | WS | `/api/tv/ws` | see `backend/api/live.py` | Fast commands + live status |
 
-## Tests
+## Development
 
 ```bash
-.venv/bin/python -m unittest discover -s tests -t .
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest discover -s tests -t .   # unit tests, no TV needed
+.venv/bin/ruff check backend tests scripts            # lint (settings in pyproject.toml)
+node tests/e2e/ui.e2e.mjs                             # UI end-to-end in headless Chrome (servers running)
 ```
 
-Covers YouTube link parsing, the sleep timer, and request routing/timeouts against a fake TV socket. No TV needed.
+The tests cover request routing and timeouts against a fake TV socket, power on/off decisions, the Home-screen
+detection, About TV formatting, YouTube link parsing and the sleep timer. The end-to-end test drives every screen of the
+remote and intercepts all TV commands, so it never changes anything on the TV.
 
 ## Troubleshooting
 

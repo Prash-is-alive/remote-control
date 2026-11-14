@@ -9,6 +9,7 @@ subscription callback. That means:
 * the TV can push updates (volume, current app, power state) at any time.
 """
 
+import contextlib
 import copy
 import itertools
 import json
@@ -27,17 +28,15 @@ from .handshake import REGISTRATION_MESSAGE
 logger = logging.getLogger(__name__)
 
 SSL_OPTS = {'cert_reqs': ssl.CERT_NONE, 'check_hostname': False}  # the TV uses a self-signed cert
-
-
 TV_UNREACHABLE = 'The TV is off or not reachable'
 
 
 def friendly_error(exc):
-    """Turn low-level network errors ("[Errno 64] Host is down", timeouts, refused) into a
-    message people understand. Anything else (e.g. a pairing error from the TV) is kept."""
+    """A readable message for low-level network errors ("[Errno 64] Host is down", timeouts,
+    refused connections). Other errors, such as pairing errors from the TV, are kept as they are."""
     if isinstance(exc, TVError):
         return str(exc)
-    if isinstance(exc, (OSError, websocket.WebSocketException)):
+    if isinstance(exc, OSError | websocket.WebSocketException):
         return TV_UNREACHABLE
     return str(exc) or exc.__class__.__name__
 
@@ -91,7 +90,7 @@ class SSAPConnection:
         with open(self.key_file, 'w') as f:
             json.dump({'client_key': key}, f)
 
-    # ---------- connect / pair ----------
+    # ---------- connect and pair ----------
     def connect(self, quiet=False):
         """Connect and authenticate. Returns True/False. First time: shows the pairing prompt."""
         with self._connect_lock:
@@ -132,15 +131,13 @@ class SSAPConnection:
         self.close('unpaired')
         self.client_key = None
         self.signed_manifest = True
-        try:
+        with contextlib.suppress(FileNotFoundError):
             os.remove(self.key_file)
-        except FileNotFoundError:
-            pass
         logger.info("Unpaired: removed %s", self.key_file)
 
     def hold_off(self, seconds):
-        """Refuse to (re)connect for a while, e.g. while the TV shuts down: it stays reachable for
-        several seconds after turnOff, and a connection made then would just go stale."""
+        """Refuse to reconnect for a while. A TV that is shutting down stays reachable for several
+        seconds after turnOff, and a connection made then would just go stale."""
         self._hold_until = time.monotonic() + seconds
 
     def release_hold(self):
@@ -184,8 +181,8 @@ class SSAPConnection:
             ws.settimeout(self.PAIRING_TIMEOUT)
             try:
                 resp = self._recv_json(ws)
-            except websocket.WebSocketTimeoutException:
-                raise TVError(f"Nobody pressed Allow on the TV within {self.PAIRING_TIMEOUT} seconds")
+            except websocket.WebSocketTimeoutException as e:
+                raise TVError(f"Nobody pressed Allow on the TV within {self.PAIRING_TIMEOUT} seconds") from e
 
         if resp.get('type') == 'error':
             error = str(resp.get('error') or '')
@@ -253,16 +250,14 @@ class SSAPConnection:
         self._ws = None
         self.connected = False
         self.last_error = reason
-        try:
+        with contextlib.suppress(Exception):
             ws.abort()
-        except Exception:
-            pass
         for slot in list(self._pending.values()):
             slot[0].set()  # wake waiting requests; they see no response and fail
         logger.warning("TV connection lost: %s", reason)
         self._fire(self.on_disconnect)
 
-    # ---------- requests & subscriptions ----------
+    # ---------- requests and subscriptions ----------
     def _send(self, msg):
         ws = self._ws
         if ws is None:
@@ -273,7 +268,7 @@ class SSAPConnection:
         except (websocket.WebSocketException, OSError) as e:
             logger.warning("Send to TV failed: %s", e)
             self._drop(ws, friendly_error(e))
-            raise TVError(friendly_error(e))
+            raise TVError(friendly_error(e)) from e
 
     def request(self, uri, payload=None, timeout=None):
         """Send an ssap:// request and return the response payload. Raises TVError."""

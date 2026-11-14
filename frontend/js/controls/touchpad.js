@@ -1,17 +1,19 @@
 // Touchpad: one finger moves the pointer, tap clicks, two fingers scroll, two-finger tap = Back.
 // Movement is accumulated and sent once per animation frame over the WebSocket.
-import { api } from './api.js';
-import { press } from './remote.js';
-import { settings } from './settings.js';
-import { bufferedAmount, isOpen, send } from './socket.js';
-import { TV_OFF_MESSAGE, tvIsOff } from './status.js';
-import { $, haptic, toast } from './ui.js';
+import { api } from '../core/api.js';
+import { settings } from '../core/settings.js';
+import { bufferedAmount, isOpen, send } from '../core/socket.js';
+import { TV_OFF_MESSAGE, tvIsOff } from '../state/status.js';
+import { $, haptic, toast } from '../ui/helpers.js';
+import { press } from './buttons.js';
+
+// webOS hides its pointer after a few seconds without movement, and a tap would then click blind
+// wherever it was left (an app tile, say). So the first tap after a pause only shows the pointer.
+const POINTER_IDLE_MS = 5000;
+const TAP_MAX_MS = 280;
+const TAP_MAX_MOVE = 8;
 
 const move = { dx: 0, dy: 0, sx: 0, sy: 0 };
-// webOS hides its pointer after a few seconds without movement. A tap then would click blind,
-// wherever the hidden pointer was left (e.g. on an app tile), so the first tap after a pause only
-// shows the pointer; the next tap clicks.
-const POINTER_IDLE_MS = 5000;
 let lastPointerMove = 0;
 let frameQueued = false;
 let httpBusy = false;
@@ -25,7 +27,7 @@ function queueFlush() {
 
 function flush() {
     frameQueued = false;
-    if (tvIsOff()) { // nothing to move; drop it rather than send a stream of failing commands
+    if (tvIsOff()) {
         move.dx = move.dy = move.sx = move.sy = 0;
         return;
     }
@@ -38,8 +40,7 @@ function flush() {
         if (dx || dy) { send(`m ${dx} ${dy}`); move.dx -= dx; move.dy -= dy; lastPointerMove = Date.now(); }
         if (sx || sy) { send(`s ${sx} ${sy}`); move.sx -= sx; move.sy -= sy; }
     } else if (!httpBusy) {
-        // Fallback: HTTP, one request in flight at a time
-        httpBusy = true;
+        httpBusy = true; // HTTP fallback: one request in flight at a time
         move.dx -= dx; move.dy -= dy; move.sx -= sx; move.sy -= sy;
         const jobs = [];
         if (dx || dy) { jobs.push(api('/tv/pointer/move', { method: 'POST', body: { dx, dy } })); lastPointerMove = Date.now(); }
@@ -62,7 +63,6 @@ function click() {
         return;
     }
     if (Date.now() - lastPointerMove > POINTER_IDLE_MS) {
-        // Pointer probably hidden: wake it with a 1px nudge instead of clicking blind.
         if (!send('m 1 0') || !send('m -1 0')) api('/tv/pointer/move', { method: 'POST', body: { dx: 1, dy: 0 } }).catch(() => {});
         lastPointerMove = Date.now();
         toast('Pointer shown · tap again to click');
@@ -104,7 +104,7 @@ function initSurface() {
         p.x = e.clientX;
         p.y = e.clientY;
         placeDot(p, e.clientX, e.clientY);
-        if (gesture && !gesture.moved && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 8) gesture.moved = true;
+        if (gesture && !gesture.moved && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > TAP_MAX_MOVE) gesture.moved = true;
 
         if (pointers.size >= 2) {
             addScroll(dx / pointers.size, dy / pointers.size);
@@ -119,12 +119,11 @@ function initSurface() {
     const end = e => {
         const p = pointers.get(e.pointerId);
         if (!p) return;
-        // Fade the finger mark out rather than snapping it away; remove once the fade ends.
-        p.dot.classList.add('lifting');
+        p.dot.classList.add('lifting'); // fades out, then is removed
         setTimeout(() => p.dot.remove(), 220);
         pointers.delete(e.pointerId);
         if (pointers.size || !gesture) return;
-        const tap = e.type === 'pointerup' && !gesture.moved && Date.now() - gesture.t < 280;
+        const tap = e.type === 'pointerup' && !gesture.moved && Date.now() - gesture.t < TAP_MAX_MS;
         if (tap) gesture.fingers >= 2 ? press('BACK') : click();
         gesture = null;
     };

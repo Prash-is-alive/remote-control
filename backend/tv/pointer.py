@@ -1,5 +1,6 @@
 """The TV's "pointer input" socket: remote buttons, pointer movement, clicks and scrolling."""
 
+import contextlib
 import logging
 import threading
 
@@ -12,14 +13,13 @@ logger = logging.getLogger(__name__)
 
 
 class PointerInput:
-    """Second websocket whose address the TV hands out on request. Opened lazily, reopened on failure.
+    """A second websocket whose address the TV hands out on request; opened lazily, reopened on failure.
 
-    Has its own lock so pointer moves never wait behind a slow request on the main socket.
+    It has its own lock, so pointer moves never wait behind a slow request on the main socket.
 
-    The TV pings this socket about every 45 s. If nobody answers, it silently stops acting on
-    anything sent here while keeping the connection open, so sends still "succeed". A reader
-    thread therefore keeps draining the socket: websocket-client answers pings while reading,
-    and the reader also notices when the TV closes the socket.
+    The TV pings this socket about every 45 s. If nobody answers, it silently ignores everything sent
+    here while keeping the connection open. A reader thread therefore keeps draining the socket:
+    websocket-client answers pings while reading, and the thread notices when the TV closes it.
     """
 
     READ_TIMEOUT = 30
@@ -37,7 +37,7 @@ class PointerInput:
         return ws
 
     def _drain(self, ws):
-        """Read (and discard) everything the TV sends, answering its pings, until the socket dies."""
+        """Read and discard everything the TV sends, answering its pings, until the socket dies."""
         reason = 'closed by TV'
         try:
             while True:
@@ -66,14 +66,12 @@ class PointerInput:
                     logger.warning("Pointer socket error (%s), reopening", e)
                     self._close_locked()
                     if attempt:
-                        raise TVError(friendly_error(e))
+                        raise TVError(friendly_error(e)) from e
 
     def _close_locked(self):
         if self._ws is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._ws.abort()
-            except Exception:
-                pass
         self._ws = None
 
     def close(self):

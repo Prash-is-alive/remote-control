@@ -3,11 +3,14 @@
 import unittest
 
 from backend.services.tv_info import gather
+from backend.tv.client import LGWebOSTV
 from backend.tv.errors import TVError
 
+SETTINGS = {'deviceName': 'webOS TV VS43UWA2A', 'backlight': 85}
 RESPONSES = {
     'com.webos.service.update/getCurrentSWInformation': {
-        'product_name': 'webOSTV 5.0', 'major_ver': '04', 'minor_ver': '60.95', 'country': 'IN', 'language_code': 'en-IN'},
+        'product_name': 'webOSTV 5.0', 'major_ver': '04', 'minor_ver': '60.95',
+        'country': 'IN', 'language_code': 'en-IN'},
     'system/getSystemInfo': {'modelName': 'VS43UWA2A', 'receiverType': 'DVB'},
     'config/getConfigs': {'configs': {
         'tv.nyx.firmwareVersion': '04.60.95', 'tv.nyx.platformVersion': '5.6.0',
@@ -22,13 +25,17 @@ RESPONSES = {
     'audio/getVolume': {'volumeStatus': {'volume': 11, 'muteStatus': True}},
     'audio/getSoundOutput': {'soundOutput': 'tv_speaker'},
     'com.webos.service.tvpower/power/getPowerState': {'state': 'Active'},
-    'com.webos.applicationManager/getForegroundAppInfo': {'appId': 'netflix'},
+    'com.webos.applicationManager/getForegroundAppInfo': {'foregroundAppInfo': [
+        {'appId': 'netflix', 'windowType': '_WEBOS_WINDOW_TYPE_CARD'}]},
 }
 
 
 class FakeTV:
     ip = '192.168.1.106'
     mac = 'ac:5a:f0:44:40:48'
+    FOREGROUND_URI = LGWebOSTV.FOREGROUND_URI
+    FOREGROUND_PAYLOAD = LGWebOSTV.FOREGROUND_PAYLOAD
+    foreground_from = LGWebOSTV.foreground_from
 
     def __init__(self, failing=()):
         self.failing = set(failing)
@@ -38,8 +45,7 @@ class FakeTV:
             raise TVError('404 no such service or method')
         if uri == 'settings/getSystemSettings':
             key = payload['keys'][0]
-            return {'settings': {'deviceName': 'webOS TV VS43UWA2A', 'backlight': 85}.get(key) and
-                    {key: {'deviceName': 'webOS TV VS43UWA2A', 'backlight': 85}[key]}}
+            return {'settings': {key: SETTINGS[key]}}
         return RESPONSES.get(uri, {})
 
     def app_name(self, app_id):
@@ -65,6 +71,20 @@ class GatherTest(unittest.TestCase):
         self.assertEqual(info['Right now']['Volume'], '11 (muted)')
         self.assertEqual(info['Right now']['On screen'], 'Netflix')
         self.assertEqual(info['Right now']['Sound output'], 'TV speakers')
+        self.assertEqual(info['Right now']['Backlight'], '85')
+        self.assertEqual(info['Device']['Name on the network'], 'webOS TV VS43UWA2A')
+
+    def test_home_screen_over_an_app(self):
+        tv = FakeTV()
+        tv.app_name = lambda app_id: {'com.webos.app.fullhome': 'Home screen'}.get(app_id)
+        original = RESPONSES['com.webos.applicationManager/getForegroundAppInfo']
+        RESPONSES['com.webos.applicationManager/getForegroundAppInfo'] = {'foregroundAppInfo': [
+            {'appId': 'com.webos.app.browser', 'windowType': '_WEBOS_WINDOW_TYPE_CARD'},
+            {'appId': 'com.webos.app.fullhome', 'windowType': '_WEBOS_WINDOW_TYPE_HOME'}]}
+        try:
+            self.assertEqual(as_dict(gather(tv))['Right now']['On screen'], 'Home screen')
+        finally:
+            RESPONSES['com.webos.applicationManager/getForegroundAppInfo'] = original
 
     def test_one_failing_source_keeps_the_rest(self):
         result = gather(FakeTV(failing={'com.webos.service.eim/getAllInputStatus'}))

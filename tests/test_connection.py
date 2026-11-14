@@ -35,7 +35,7 @@ class FakeSocket:
         try:
             return websocket.ABNF.OPCODE_TEXT, self.inbox.get(timeout=0.2).encode()
         except queue.Empty:
-            raise websocket.WebSocketTimeoutException()
+            raise websocket.WebSocketTimeoutException() from None
 
     def ping(self):
         pass

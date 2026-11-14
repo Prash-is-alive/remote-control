@@ -1,7 +1,7 @@
 // Live TV status pushed by the backend: now playing, volume/mute, screen, sleep timer.
-import { api } from './api.js';
-import { on } from './socket.js';
-import { $, formatMinutes } from './ui.js';
+import { api } from '../core/api.js';
+import { on } from '../core/socket.js';
+import { $, formatMinutes } from '../ui/helpers.js';
 
 const listeners = new Set();
 let status = { connected: null }; // null = no status from the backend yet
@@ -9,7 +9,7 @@ let sleepEndsAt = null;
 let tick = null;
 
 export const getStatus = () => status;
-/** The backend says the TV is off (or unreachable). Controls then explain instead of erroring. */
+/** The backend reports the TV off or unreachable: controls explain this instead of failing. */
 export const tvIsOff = () => status.connected === false && status.power === 'off';
 export const TV_OFF_MESSAGE = 'The TV is off · press power to turn it on';
 export const getSleepRemaining = () => (sleepEndsAt ? Math.max(0, (sleepEndsAt - Date.now()) / 1000) : null);
@@ -29,7 +29,7 @@ function render() {
     $('nowBar').classList.toggle('live', live);
     $('nowTitle').textContent = s.connected == null ? 'Connecting…'
         : s.paired === false ? 'Not paired with the TV'
-        : s.power === 'off' ? 'TV is off · press power to turn it on'
+        : s.power === 'off' ? TV_OFF_MESSAGE
         : !s.connected ? 'TV not connected'
         : s.appTitle || 'Home screen';
 
@@ -70,6 +70,5 @@ export function initStatus() {
         status = { ...status, connected: null }; // unknown until the socket is back
         render();
     });
-    // First paint before the socket connects.
-    api('/tv/status').then(apply).catch(() => {});
+    api('/tv/status').then(apply).catch(() => {}); // first paint, before the socket connects
 }

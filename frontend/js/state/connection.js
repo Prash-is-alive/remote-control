@@ -1,35 +1,34 @@
-// One owner for the connection banner, so it never flickers between messages.
-//   all good                       -> no banner
-//   brief hiccup (< 0.7 s)         -> no banner (e.g. reopening the app: iOS drops sockets in the background)
-//   still reconnecting             -> "Connecting…" with a spinner
-//   failing for 8 s, or TV refused -> generic error, tap to retry (details in Settings)
-import { api } from './api.js';
-import { showPairing } from './pairing.js';
-import { connectSocket, on } from './socket.js';
-import { $, setBanner } from './ui.js';
+// Owns the connection banner so it never flickers between messages:
+//   connected, or TV known to be off   no banner
+//   not paired                         "Not paired · tap to pair"
+//   brief hiccup (< 0.7 s)             no banner (iOS drops sockets while the app is in the background)
+//   still reconnecting                 "Connecting…" with a spinner
+//   failing for 8 s, or TV refused     generic error, tap to retry (the reason is shown in Settings)
+import { api } from '../core/api.js';
+import { connectSocket, on } from '../core/socket.js';
+import { $, setBanner } from '../ui/helpers.js';
 
 const SHOW_SPINNER_AFTER = 700;
 const GIVE_UP_AFTER = 8000;
-const SLOW_TV_HINT_AFTER = 3000;
 
 const state = {
     socket: false,        // WebSocket to the backend is open
-    tv: null,             // backend reports it's connected to the TV (null = not known yet)
-    tvOff: false,         // backend reports the TV is off/unreachable: a normal state, not an error
-    paired: null,         // false until the TV has accepted this remote ("Allow" prompt); null = not known yet
+    tv: null,             // backend is connected to the TV (null: not known yet)
+    tvOff: false,         // backend reports the TV off or unreachable: a normal state, not an error
+    paired: null,         // the TV has accepted this remote (null: not known yet)
     tvConnecting: false,  // a /tv/connect request is in flight
     tvFailed: false,      // the last /tv/connect failed
-    detail: '',           // reason shown in Settings
     failingSince: Date.now(),
 };
 let timer = null;
+let onNeedPairing = () => {};
+
+const setDetail = text => { $('connSub').textContent = text; };
 
 function render() {
     clearTimeout(timer);
-    // Healthy: backend reachable and either talking to the TV or knowing it's off
-    // (the now-bar then says "TV is off"; the power button wakes it).
-    // Not paired (first run, or after Unpair): don't pop a prompt on the TV by surprise; offer pairing.
     if (state.socket && state.paired === false && !state.tvConnecting) {
+        // Never pop a pairing prompt on the TV by surprise: pairing starts from Settings.
         state.failingSince = null;
         setBanner('Not paired with the TV · tap to pair', 'action');
         setDetail('');
@@ -49,18 +48,8 @@ function render() {
         setBanner("Couldn't connect · tap to try again", 'error');
         return;
     }
-    if (elapsed >= SHOW_SPINNER_AFTER) {
-        const waitingOnTv = state.socket && state.tvConnecting && !state.paired && elapsed >= SLOW_TV_HINT_AFTER;
-        setBanner(waitingOnTv ? 'Connecting… press "Allow" on the TV if it asks' : 'Connecting…', 'loading');
-    }
-    // Re-check as time passes (spinner, hint, give up).
+    if (elapsed >= SHOW_SPINNER_AFTER) setBanner('Connecting…', 'loading');
     timer = setTimeout(render, elapsed < SHOW_SPINNER_AFTER ? SHOW_SPINNER_AFTER - elapsed : 500);
-}
-
-function setDetail(text) {
-    state.detail = text;
-    const el = $('connSub');
-    if (el) el.textContent = text;
 }
 
 async function connectTV() {
@@ -80,10 +69,10 @@ async function connectTV() {
     }
 }
 
-/** Banner tap / Settings "Reconnect". */
+/** Banner tap or Settings → Reconnect. */
 export function retry() {
     if (state.socket && state.paired === false) {
-        showPairing();
+        onNeedPairing();
         return;
     }
     state.tvFailed = false;
@@ -93,7 +82,9 @@ export function retry() {
     render();
 }
 
-export function initConnection() {
+/** @param {{ onNeedPairing?: () => void }} options  called when the user taps "Not paired" */
+export function initConnection(options = {}) {
+    onNeedPairing = options.onNeedPairing ?? onNeedPairing;
     on('open', () => {
         state.socket = true;
         render();
@@ -106,10 +97,9 @@ export function initConnection() {
         state.tv = !!s.connected;
         state.tvOff = !s.connected && s.power === 'off';
         state.paired = s.paired !== false;
-        if (s.connected || state.tvOff) state.tvFailed = false; // known state: nothing to report
-        // Not connected and not known to be off: ask the backend to connect
-        // (the first time, this shows the pairing prompt on the TV).
-        if (s.paired !== false && !s.connected && !state.tvOff && !state.tvConnecting && !state.tvFailed) connectTV();
+        if (s.connected || state.tvOff) state.tvFailed = false;
+        // Paired but not connected, and not known to be off: ask the backend to connect.
+        if (state.paired && !s.connected && !state.tvOff && !state.tvConnecting && !state.tvFailed) connectTV();
         render();
     });
     render();

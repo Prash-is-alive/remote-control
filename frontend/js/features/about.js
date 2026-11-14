@@ -1,6 +1,6 @@
 // "About TV" sheet: renders whatever sections /api/tv/info returns ({title, items: [[label, value]]}).
-import { api } from './api.js';
-import { $, emptyMessage } from './ui.js';
+import { api } from '../core/api.js';
+import { $, emptyMessage } from '../ui/helpers.js';
 
 async function load() {
     const body = $('aboutBody');

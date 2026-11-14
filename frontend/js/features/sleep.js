@@ -1,8 +1,8 @@
 // Sleep timer sheet. The countdown itself runs in the backend.
-import { api } from './api.js';
-import { closeSheets } from './sheets.js';
-import { getSleepRemaining, onStatus } from './status.js';
-import { $, formatMinutes, haptic, toast } from './ui.js';
+import { api } from '../core/api.js';
+import { closeSheets } from '../ui/sheets.js';
+import { getSleepRemaining, onStatus } from '../state/status.js';
+import { $, formatMinutes, haptic, toast } from '../ui/helpers.js';
 
 async function setTimer(minutes) {
     haptic();

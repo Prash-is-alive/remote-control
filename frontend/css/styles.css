@@ -6,6 +6,8 @@
     --surface: #48484b;
     --surface-press: #5c5c60;
     --card: #2c2c2f;
+    --card-press: #38383b;
+    --sheet: #222224;
     --pad: #18181a;
     --pill: #0c0c0d;
     --pill-press: #1e1e20;
@@ -21,10 +23,8 @@
     --c-yellow: #f0913a;
     --c-blue: #3f8fe0;
 
-    /* Motion: strong curves (the built-in ones are too weak) and a small duration scale */
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* UI enter/exit, press feedback */
-    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* things moving on screen */
-    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);   /* iOS sheet curve: steep start, gentle settle */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);     /* UI enter/exit and press feedback */
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  /* iOS sheet curve */
     --dur-press: 120ms;
     --dur-fast: 200ms;
     --dur-sheet: 500ms;
@@ -37,7 +37,7 @@
 
 html {
     -webkit-text-size-adjust: 100%;
-    touch-action: manipulation; /* no double-tap zoom delay anywhere; pinch-zoom still works */
+    touch-action: manipulation; /* no double-tap zoom delay; pinch-zoom still works */
 }
 
 html, body {
@@ -60,15 +60,13 @@ button {
     -webkit-user-select: none;
     touch-action: manipulation;
 }
-
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
-svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Pinned to the screen edges rather than sized with 100vh/100dvh: in an iOS home-screen app
-   with a translucent status bar, those units come out short and leave a gap at the bottom.
-   The top padding clears the status bar plus the blur iOS draws beneath it. */
+/* Pinned to the screen edges: in an iOS home-screen app with a translucent status bar, 100vh/100dvh
+   come out short. The top padding clears the status bar and the blur iOS draws beneath it. */
 .remote {
     position: fixed;
     inset: 0;
@@ -76,9 +74,14 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    padding: calc(env(safe-area-inset-top) + 12px) 16px max(14px, env(safe-area-inset-bottom));
     gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px max(14px, env(safe-area-inset-bottom));
 }
+
+.row { display: flex; align-items: center; gap: 10px; }
+.grow { flex: 1; }
+.hint { margin-top: 10px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.empty { grid-column: 1 / -1; padding: 30px 0; text-align: center; font-size: 14px; color: var(--muted); }
 
 /* ==========================================================================
    Top bar
@@ -87,10 +90,9 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 
 .round-btn {
     width: 52px; height: 52px; flex: none;
-    border-radius: 50%;
     display: grid; place-items: center;
+    border-radius: 50%;
     background: var(--pill);
-    transition: transform .1s, background .15s;
 }
 .round-btn:active { transform: scale(.94); background: var(--pill-press); }
 .round-btn.power { background: var(--power); color: #fff; }
@@ -98,54 +100,55 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 
 .inputs-pill {
     height: 52px; padding: 0 22px;
-    border-radius: 26px;
     display: flex; align-items: center; gap: 12px;
+    border-radius: 26px;
     background: var(--pill);
     font-size: 19px; font-weight: 500;
 }
-.inputs-pill:active { background: var(--pill-press); }
+.inputs-pill:active { transform: scale(0.96); background: var(--pill-press); }
 .inputs-pill svg.i { width: 24px; height: 24px; }
 
 /* ==========================================================================
-   Now-playing bar & connection banner
+   Now-playing bar and connection banner
    ========================================================================== */
 .now-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
     min-height: 30px; margin: -2px 2px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
     font-size: 14px; color: var(--muted);
 }
 .now-app { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .now-app span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.now-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.now-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--faint); }
 .now-bar.live .now-dot { background: var(--ok); }
 .now-bar.live .now-app { color: var(--text); }
 .now-chips { display: flex; gap: 6px; flex: none; }
 
 .chip {
+    position: relative;
     height: 30px; padding: 0 12px;
     display: flex; align-items: center; gap: 6px;
-    border-radius: 15px; background: var(--card);
+    border-radius: 15px;
+    background: var(--card);
     font-size: 13px; color: var(--text);
 }
-.chip:active { background: #38383b; }
-.chip { position: relative; }
 .chip::before { content: ''; position: absolute; inset: -7px -2px; } /* 44px-tall tap target */
+.chip:active { transform: scale(0.96); background: var(--card-press); }
 .chip svg.i { width: 15px; height: 15px; }
 
 .banner {
-    width: 100%; min-height: 30px; margin: -2px 0;
+    width: 100%; min-height: 30px; margin: -2px 0; padding: 6px 12px;
     display: flex; align-items: center; justify-content: center; gap: 10px;
-    font-size: 13px; text-align: center;
-    padding: 6px 12px; border-radius: 12px;
-    background: var(--card); color: var(--muted);
+    border-radius: 12px;
+    background: var(--card);
+    font-size: 13px; text-align: center; color: var(--muted);
+    transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out);
 }
+@starting-style { .banner { opacity: 0; translate: 0 -4px; } }
 .banner:disabled { cursor: default; }
-.banner { transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out); }
-@starting-style { .banner { opacity: 0; translate: 0 -4px; } }  /* fades in instead of popping */
 .banner.error { color: var(--danger); }
 .banner.action { color: var(--accent); }
-.banner.action:active { background: #38383b; }
-.banner.error:active { background: #38383b; }
+.banner.error:active, .banner.action:active { background: var(--card-press); }
+
 .spinner {
     width: 14px; height: 14px; flex: none;
     border: 2px solid rgba(255,255,255,.18); border-top-color: var(--text);
@@ -155,70 +158,88 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ==========================================================================
-   VOL / 123 / GUIDE / CH
+   VOL / 123 / MUTE / CH
    ========================================================================== */
 .controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 12px;
-    height: clamp(160px, 25vh, 220px);
-    flex: none;
+    height: clamp(160px, 25vh, 220px); flex: none;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
 }
 
 .rocker {
-    background: var(--surface);
-    border-radius: 30px;
-    display: grid;
-    grid-template-rows: 1fr auto 1fr;
+    display: grid; grid-template-rows: 1fr auto 1fr;
     overflow: hidden;
+    border-radius: 30px;
+    background: var(--surface);
 }
-.rocker button { display: grid; place-items: center; transition: background .12s; }
+.rocker button { display: grid; place-items: center; }
 .rocker button:active, .rocker button.held { background: var(--surface-press); }
-.rocker .label { text-align: center; font-size: 17px; letter-spacing: .5px; pointer-events: none; line-height: 1.2; }
-.rocker .label small { display: block; font-size: 12px; color: #c4c4c8; letter-spacing: 0; min-height: 14px; }
-.rocker .label small.muted { color: var(--danger); }
 .rocker svg.i { width: 30px; height: 30px; stroke-width: 1.6; }
+.rocker .label { pointer-events: none; text-align: center; font-size: 17px; line-height: 1.2; letter-spacing: .5px; }
+.rocker .label small { display: block; min-height: 14px; font-size: 12px; letter-spacing: 0; color: #c4c4c8; }
+.rocker .label small.muted { color: var(--danger); }
+
+/* The volume rocker is also a slider: the fill shows the level; press and drag to slide. */
+.vol-rocker { position: relative; touch-action: none; transition: transform var(--dur-fast) var(--ease-out); }
+.vol-rocker > button, .vol-rocker > .label { position: relative; z-index: 1; }
+.vol-rocker > button:active:not(.pressed) { background: none; } /* a press may become a drag */
+.vol-rocker > button.pressed { background: var(--surface-press); }
+.vol-rocker .label small { transition: font-size var(--dur-fast) var(--ease-out); }
+.vol-fill {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background: rgba(255,255,255,.09);
+    transform-origin: bottom;
+    transform: scaleY(var(--level, 0));
+    transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.vol-rocker.muted .vol-fill { background: rgba(255,107,97,.10); }
+.vol-rocker.scrubbing { transform: scale(1.03); }
+.vol-rocker.scrubbing .vol-fill { background: rgba(255,255,255,.2); transition: background-color var(--dur-fast) var(--ease-out); }
+.vol-rocker.scrubbing .label small { min-height: 26px; font-size: 22px; font-weight: 600; color: var(--text); }
 
 .mid { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
 .mid button {
-    background: var(--surface);
-    border-radius: 30px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    transition: background .12s;
+    border-radius: 30px;
+    background: var(--surface);
 }
-.mid button:active { background: var(--surface-press); }
-.num-label { font-size: 22px; font-weight: 700; letter-spacing: 1px; line-height: 1; }
+.mid button:active { transform: scale(0.97); background: var(--surface-press); }
+.num-label { font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: 1px; }
 .color-dots { display: flex; gap: 4px; }
 .color-dots i { width: 6px; height: 6px; border-radius: 50%; }
-.mid-label { font-size: 11px; font-weight: 800; letter-spacing: .3px; line-height: 1; }
+.mid-label { font-size: 11px; font-weight: 800; line-height: 1; letter-spacing: .3px; }
 .mid .mute-btn svg.i { width: 26px; height: 26px; }
 .mid .mute-btn.is-muted { background: #5a2a2a; color: #ffb4ae; }
 .mid .mute-btn.is-muted:active { background: #6b3232; }
 
 /* ==========================================================================
-   Page dots & swipeable pages
+   Page dots and swipeable pages
    ========================================================================== */
-.dots { display: flex; justify-content: center; gap: 0; flex: none; margin: -4px 0; }
-.dots button { padding: 17px 10px; margin: -17px 0; } /* 44px-tall tap target around a 9px dot, same spacing as before */
-.dots i { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); transition: background .2s, transform .2s; }
+.dots { flex: none; margin: -4px 0; display: flex; justify-content: center; }
+.dots button { padding: 17px 10px; margin: -17px 0; } /* 44px-tall tap target around a 9px dot */
+.dots i {
+    display: block; width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--faint);
+    transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
 .dots button.active i { background: #b9b9bd; transform: scale(1.25); }
 
 .pages {
     flex: 1; min-height: 0;
+    margin: 0 -16px;
     display: flex;
     overflow-x: auto; overflow-y: hidden;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    margin: 0 -16px;
 }
 .pages::-webkit-scrollbar { display: none; }
 .page {
-    flex: 0 0 100%;
+    flex: 0 0 100%; min-height: 0;
+    padding: 0 16px;
+    display: flex; flex-direction: column;
     scroll-snap-align: center;
     scroll-snap-stop: always;
-    padding: 0 16px;
-    min-height: 0;
-    display: flex; flex-direction: column;
 }
 
 .corner-btn {
@@ -237,9 +258,9 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 .pad-card {
     position: relative;
     flex: 1; min-height: 0;
+    overflow: hidden;
     border-radius: 26px;
     background: var(--pad);
-    overflow: hidden;
 }
 .surface {
     position: absolute; inset: 0;
@@ -249,42 +270,53 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 }
 .surface-hint {
     position: absolute; inset: 0;
-    display: grid; place-items: center;
     padding: 0 64px;
+    display: grid; place-items: center;
+    pointer-events: none;
     text-align: center; font-size: 13px; line-height: 1.8;
     color: rgba(255,255,255,.28);
-    pointer-events: none;
     transition: opacity .3s;
 }
 .pad-card.used .surface-hint { opacity: 0; }
+
 .touch-dot {
-    position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px;
-    border-radius: 50%; background: rgba(139,151,255,.25);
+    position: absolute;
+    width: 46px; height: 46px; margin: -23px 0 0 -23px;
+    border-radius: 50%;
+    background: rgba(139,151,255,.25);
     pointer-events: none;
     transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur-fast) var(--ease-out);
 }
-@starting-style { .touch-dot { opacity: 0; scale: 0.6; } }     /* lands under the finger */
-.touch-dot.lifting { opacity: 0; scale: 1.25; }                 /* lets go outward */
+@starting-style { .touch-dot { opacity: 0; scale: 0.6; } }
+.touch-dot.lifting { opacity: 0; scale: 1.25; }
 
-/* Scroll strip and the ◀ ▶ pair share one side of the pad: the right by default,
-   the left in the left-handed layout (body.left-handed, a Settings switch). */
+/* The scroll strip and the ◀ ▶ pair share one side of the pad: right by default, left in the
+   left-handed layout (body.left-handed). */
 .scroll-strip {
     position: absolute; z-index: 2;
-    right: 12px;
-    top: 16px; bottom: 72px; margin: auto 0; /* centred in the space above the ◀ ▶ pair */
+    right: 12px; top: 16px; bottom: 72px; margin: auto 0; /* centred above the ◀ ▶ pair */
     width: 38px; height: min(300px, calc(100% - 88px));
     border-radius: 12px;
     background: #7a7a7e;
     touch-action: none;
 }
+.scroll-thumb {
+    position: absolute; left: 3px; right: 3px; top: 50%;
+    height: 40%;
+    border-radius: 9px;
+    background: #050505;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+.scroll-thumb::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #6b6b6f; }
 
 .pad-arrows {
     position: absolute; z-index: 2;
     right: 12px; bottom: 12px;
     display: flex;
+    overflow: hidden;
     border-radius: 22px;
     background: rgba(255,255,255,.07);
-    overflow: hidden;
 }
 .pad-arrows button {
     width: 56px; height: 44px;
@@ -298,25 +330,16 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 
 .left-handed .scroll-strip,
 .left-handed .pad-arrows { right: auto; left: 12px; }
-.left-handed .corner-btn.bl { left: auto; right: 8px; } /* page switch moves to the other corner */
-.scroll-thumb {
-    position: absolute; left: 3px; right: 3px; top: 50%;
-    height: 40%; transform: translateY(-50%);
-    border-radius: 9px; background: #050505;
-    pointer-events: none;
-}
-.scroll-thumb::after {
-    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #6b6b6f;
-}
+.left-handed .corner-btn.bl { left: auto; right: 8px; }
 
 /* ==========================================================================
-   D-pad
+   Arrow pad
    ========================================================================== */
 .dpad-wrap {
     position: relative;
     flex: 1; min-height: 0;
-    container-type: size;
     display: grid; place-items: center;
+    container-type: size;
 }
 .dpad {
     position: relative;
@@ -324,14 +347,14 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     aspect-ratio: 1;
     border-radius: 50%;
     background: #000;
-    touch-action: pan-x; /* horizontal swipes switch pages; taps and vertical moves are ours */
+    touch-action: pan-x; /* horizontal swipes switch pages */
     user-select: none; -webkit-user-select: none;
 }
 .dpad .arrow {
     position: absolute; width: 0; height: 0;
     border: 11px solid transparent;
-    transition: border-color .1s;
     pointer-events: none;
+    transition: border-color .1s;
 }
 .dpad .arrow.up    { top: 15%;    left: 50%; transform: translate(-50%, -50%); border-bottom: 17px solid #8a8a8d; border-top: 0; }
 .dpad .arrow.down  { bottom: 15%; left: 50%; transform: translate(-50%, 50%);  border-top: 17px solid #8a8a8d; border-bottom: 0; }
@@ -343,10 +366,11 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 .dpad[data-pressed="right"] .arrow.right { border-left-color: #fff; }
 .dpad .ok-ring {
     position: absolute; left: 50%; top: 50%;
-    width: 35%; height: 35%; transform: translate(-50%, -50%);
+    width: 35%; height: 35%;
+    display: grid; place-items: center;
     border-radius: 50%;
     background: radial-gradient(circle at 50% 40%, #9a9a9d, #7d7d80);
-    display: grid; place-items: center;
+    transform: translate(-50%, -50%);
     pointer-events: none;
 }
 .dpad .ok-key {
@@ -359,88 +383,77 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 .dpad[data-pressed="ok"] .ok-key { transform: scale(.92); background: #2a2a2d; }
 
 /* ==========================================================================
-   Shared form controls
+   Bottom bar
    ========================================================================== */
-.row { display: flex; gap: 10px; align-items: center; }
-.grow { flex: 1; }
+.bottombar { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.bottombar button {
+    height: 64px;
+    display: grid; place-items: center;
+    border-radius: 32px;
+    background: var(--pill);
+}
+.bottombar button:active { transform: scale(0.97); background: var(--pill-press); }
+.bottombar svg.i { width: 30px; height: 30px; }
 
+/* ==========================================================================
+   Form controls and buttons
+   ========================================================================== */
 .field {
     flex: 1; min-width: 0; height: 46px;
-    padding: 0 16px; border-radius: 23px;
-    border: none; outline: none;
-    background: var(--pill); color: var(--text); font-size: 16px; /* 16px stops iOS zooming in */
+    padding: 0 16px;
+    border: none; border-radius: 23px; outline: none;
+    background: var(--pill);
+    color: var(--text);
+    font-size: 16px; /* 16px stops iOS zooming into the field */
 }
 .field::placeholder { color: var(--muted); }
 .field:focus { box-shadow: 0 0 0 2px var(--accent); }
 
-.small-round { width: 46px; height: 46px; border-radius: 50%; background: var(--pill); display: grid; place-items: center; flex: none; }
-.small-round:active { background: var(--pill-press); }
+.small-round {
+    width: 46px; height: 46px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--pill);
+}
+.small-round:active { transform: scale(0.96); background: var(--pill-press); }
 .small-round.accent { background: var(--power); color: #fff; }
 .small-round svg.i { width: 22px; height: 22px; }
 
 .pill-btn {
-    height: 40px; padding: 0 16px; border-radius: 20px;
-    background: var(--surface); font-size: 14px;
+    height: 40px; padding: 0 16px;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border-radius: 20px;
+    background: var(--surface);
+    font-size: 14px;
 }
-.pill-btn:active { background: var(--surface-press); }
+.pill-btn:active { transform: scale(0.96); background: var(--surface-press); }
+.pill-btn:disabled { opacity: .6; }
 .pill-btn svg.i { width: 18px; height: 18px; }
-.pill-btn.listening { background: var(--power); }
 .pill-btn.wide { width: 100%; height: 48px; margin-top: 12px; }
+.pill-btn.listening { background: var(--power); }
 .pill-btn.danger { color: var(--danger); }
+.pill-btn.danger.confirming { background: var(--danger); color: #fff; }
+.pill-btn.accent { background: var(--accent); color: #111; font-weight: 600; }
+.pill-btn.accent:active { background: #a3adff; }
 
-.hint { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.4; }
-
-/* ==========================================================================
-   Apps page
-   ========================================================================== */
-.apps-head { display: flex; gap: 10px; margin-bottom: 12px; flex: none; }
-/* In the Apps sheet the search box stays put while the grid scrolls under it */
-#sheet-apps .apps-head { position: sticky; top: -12px; z-index: 1; margin: 0 -24px 12px; padding: 4px 24px 10px; background: #222224; }
-#sheet-apps .app-grid { padding-bottom: 8px; }
-.sheet-head .head-action { margin-left: auto; width: 40px; height: 40px; }
-.scroll-area { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
-.app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
-.app-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; color: #d6d6da; }
-.app-icon {
-    width: 64px; height: 64px; border-radius: 18px;
-    background: #3a3a3d; object-fit: contain;
-    display: grid; place-items: center;
-    font-size: 24px; font-weight: 700; color: #fff;
-    transition: transform .12s;
-    outline: 2px solid transparent; outline-offset: 2px;
-}
-.app-tile:active .app-icon { transform: scale(.92); }
-.app-tile.running .app-icon { outline-color: var(--accent); }
-.app-tile span { text-align: center; line-height: 1.25; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.empty { text-align: center; color: var(--muted); font-size: 14px; padding: 30px 0; grid-column: 1 / -1; }
-
-/* ==========================================================================
-   Keys used inside feature sheets
-   ========================================================================== */
-.media-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .key {
-    min-height: 52px; padding: 6px; border-radius: 16px; background: var(--surface);
+    min-height: 52px; padding: 6px;
     display: flex; align-items: center; justify-content: center; gap: 6px;
+    border-radius: 16px;
+    background: var(--surface);
     font-size: 14px; font-weight: 500; text-align: center;
-    transition: background .12s;
 }
-.key:active { background: var(--surface-press); }
+.key:active { transform: scale(0.96); background: var(--surface-press); }
 .key svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
-.key.with-icon svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; }
 .key-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.media-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 
-/* ==========================================================================
-   Bottom bar
-   ========================================================================== */
-.bottombar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: none; }
-.bottombar button {
-    height: 64px; border-radius: 32px; background: var(--pill);
-    display: grid; place-items: center;
-    transition: background .12s, transform .1s;
-}
-.bottombar button:active { background: var(--pill-press); transform: scale(.98); }
-.bottombar svg.i { width: 30px; height: 30px; }
+.switch { position: relative; width: 50px; height: 30px; flex: none; }
+.switch input { width: 0; height: 0; opacity: 0; }
+.switch span { position: absolute; inset: 0; border-radius: 15px; background: var(--surface); cursor: pointer; transition: background .2s; }
+.switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch input:checked + span { background: var(--ok); }
+.switch input:checked + span::after { transform: translateX(20px); }
 
 /* ==========================================================================
    Bottom sheets
@@ -449,145 +462,143 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     position: fixed; inset: 0; z-index: 10;
     background: rgba(0,0,0,.55);
     opacity: 0; pointer-events: none;
-    transition: opacity var(--dur-sheet) var(--ease-drawer); /* same timing as the sheet: one entity */
+    transition: opacity var(--dur-sheet) var(--ease-drawer);
 }
 .scrim.open { opacity: 1; pointer-events: auto; }
-/* --kb / --vvh come from js/sheets.js: the on-screen keyboard's height and the visible height.
-   Sheets sit on top of the keyboard instead of behind it. */
+
+/* --kb and --vvh (set by js/ui/sheets.js) keep sheets above the on-screen keyboard. */
 .sheet {
-    position: fixed; z-index: 11; left: 0; right: 0;
-    bottom: var(--kb, 0px);
-    max-width: 440px; margin: 0 auto;
-    max-height: min(80dvh, calc(var(--vvh, 100dvh) - 24px));
-    overflow-y: auto; overscroll-behavior: contain;
-    background: #222224;
-    border-radius: 30px 30px 0 0;
+    position: fixed; z-index: 11; left: 0; right: 0; bottom: var(--kb, 0px);
+    max-width: 440px; max-height: min(80dvh, calc(var(--vvh, 100dvh) - 24px));
+    margin: 0 auto;
     padding: 12px 24px max(28px, env(safe-area-inset-bottom));
+    overflow-y: auto; overscroll-behavior: contain;
+    border-radius: 30px 30px 0 0;
+    background: var(--sheet);
+    box-shadow: 0 80px 0 0 var(--sheet); /* fills the gap below when the sheet is pulled up */
     transform: translateY(105%);
     transition: transform var(--dur-sheet) var(--ease-drawer), bottom var(--dur-fast) var(--ease-out);
-    /* Same colour continues below the sheet, so the gap never shows when it's pulled up (rubber-band) */
-    box-shadow: 0 80px 0 0 #222224;
 }
-.sheet.no-anim { transition: none; }
 .sheet.open { transform: translateY(0); }
+.sheet.no-anim { transition: none; }
 .keyboard-open .sheet { padding-bottom: 16px; border-radius: 30px; }
-.keyboard-open .toast { bottom: calc(var(--kb, 0px) + 16px); }
-/* The handle and the title row are the drag zone: pull down to dismiss (js/sheets.js) */
-.handle { display: block; width: 74px; height: 6px; margin: 0 auto 18px; border-radius: 3px; background: #6b6f7a; touch-action: none; position: relative; }
-.handle::before { content: ''; position: absolute; inset: -14px -40px; } /* 34px-tall grab area around a 6px bar */
-.sheet-head { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 14px; touch-action: none; }
+
+/* The handle and title row are the drag-to-dismiss zone. */
+.handle { position: relative; display: block; width: 74px; height: 6px; margin: 0 auto 18px; border-radius: 3px; background: #6b6f7a; touch-action: none; }
+.handle::before { content: ''; position: absolute; inset: -14px -40px; } /* larger grab area */
+.sheet-head { min-height: 44px; margin-bottom: 14px; display: flex; align-items: center; gap: 4px; touch-action: none; }
 .sheet-head h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
-.back-btn { width: 44px; height: 44px; margin-left: -12px; border-radius: 50%; display: grid; place-items: center; }
+.sheet-head .head-action { width: 40px; height: 40px; margin-left: auto; }
+.back-btn { width: 44px; height: 44px; margin-left: -12px; display: grid; place-items: center; border-radius: 50%; }
 .back-btn:active { background: rgba(255,255,255,.08); }
 .back-btn svg.i { width: 24px; height: 24px; }
 
-/* Menu search */
+/* ---------- Menu ---------- */
 .menu-search { display: block; width: 100%; flex: none; margin-bottom: 14px; }
 #sheet-menu .empty { padding: 18px 0 26px; }
+.menu-group { margin-bottom: 12px; overflow: hidden; border-radius: 18px; background: var(--card); }
+.menu-item { width: 100%; padding: 12px 14px; display: flex; align-items: center; gap: 14px; text-align: left; }
+.menu-item + .menu-item { border-top: 1px solid var(--card-press); }
+.menu-item:active { background: var(--card-press); }
+.menu-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--surface); }
+.menu-icon svg.i { width: 21px; height: 21px; }
+.menu-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.menu-title { font-size: 16px; }
+.menu-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.menu-sub.on { color: var(--accent); }
+.menu-item .chevron { width: 18px; height: 18px; color: var(--faint); }
 
-/* Briefly highlights the control a search result points to */
+/* Highlights the control a search result points to. */
 @keyframes flash {
     0%, 100% { box-shadow: 0 0 0 0 rgba(139,151,255,0); }
     25%, 70% { box-shadow: 0 0 0 3px var(--accent); }
 }
 .flash { animation: flash 1.6s ease-in-out; border-radius: 14px; }
 
-/* About TV */
-.info-group { background: var(--card); border-radius: 18px; padding: 14px 16px 6px; margin-bottom: 12px; }
-.info-group h3 { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+/* ---------- Settings and pairing ---------- */
+.setting { padding: 14px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #333336; font-size: 15px; }
+.setting:last-child { border-bottom: none; }
+.setting .sub { margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.setting .sub.warn { color: var(--c-yellow); }
+.setting .pill-btn { flex: none; white-space: nowrap; } /* the description wraps, not the button */
+.setting input[type="range"] { width: 48%; accent-color: var(--accent); }
+.conn-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--danger); }
+.conn-dot.on { background: var(--ok); }
+
+.pair-section { margin-top: 6px; }
+.pair-section .setting { border-bottom: none; }
+.settings-heading { margin: 12px 0 2px; font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.pair-steps { margin: 2px 0 6px; padding: 14px 16px 14px 34px; border-radius: 16px; background: var(--card); font-size: 14px; line-height: 1.45; color: #d6d6da; }
+.pair-steps li + li { margin-top: 8px; }
+.pair-steps strong { font-weight: 600; color: var(--text); }
+
+/* ---------- Apps ---------- */
+.apps-head { flex: none; margin-bottom: 12px; display: flex; gap: 10px; }
+#sheet-apps .apps-head { position: sticky; top: -12px; z-index: 1; margin: 0 -24px 12px; padding: 4px 24px 10px; background: var(--sheet); }
+.app-grid { padding-bottom: 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+.app-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; color: #d6d6da; }
+.app-tile span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; line-height: 1.25; }
+.app-icon {
+    width: 64px; height: 64px;
+    display: grid; place-items: center;
+    border-radius: 18px;
+    background: #3a3a3d;
+    object-fit: contain;
+    outline: 2px solid transparent; outline-offset: 2px;
+    font-size: 24px; font-weight: 700; color: #fff;
+}
+.app-tile:active .app-icon { transform: scale(.92); }
+.app-tile.running .app-icon { outline-color: var(--accent); }
+
+/* ---------- About TV ---------- */
+.info-group { margin-bottom: 12px; padding: 14px 16px 6px; border-radius: 18px; background: var(--card); }
+.info-group h3 { margin-bottom: 6px; font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
 .info-group dl { display: grid; grid-template-columns: auto 1fr; }
-.info-group dt, .info-group dd { padding: 8px 0; border-top: 1px solid #38383b; font-size: 14px; }
+.info-group dt, .info-group dd { padding: 8px 0; border-top: 1px solid var(--card-press); font-size: 14px; }
 .info-group dt:first-of-type, .info-group dd:first-of-type { border-top: none; }
-.info-group dt { color: var(--muted); padding-right: 16px; }
+.info-group dt { padding-right: 16px; color: var(--muted); }
 .info-group dd { text-align: right; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 
-/* Menu: one row per feature */
-.menu-group { background: var(--card); border-radius: 18px; overflow: hidden; margin-bottom: 12px; }
-.menu-item {
-    width: 100%;
-    display: flex; align-items: center; gap: 14px;
-    padding: 12px 14px;
-    text-align: left;
-}
-.menu-item + .menu-item { border-top: 1px solid #38383b; }
-.menu-item:active { background: #38383b; }
-.menu-icon { width: 38px; height: 38px; border-radius: 11px; background: var(--surface); display: grid; place-items: center; flex: none; }
-.menu-icon svg.i { width: 21px; height: 21px; }
-.menu-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.menu-title { font-size: 16px; }
-.menu-sub { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-sub.on { color: var(--accent); }
-.menu-item .chevron { width: 18px; height: 18px; color: var(--faint); }
+/* ---------- Inputs, number pad, sleep timer ---------- */
+.list { display: flex; flex-direction: column; gap: 6px; }
+.list-item { padding: 12px 14px; display: flex; align-items: center; gap: 14px; border-radius: 16px; background: var(--card); text-align: left; font-size: 16px; }
+.list-item:active { background: var(--card-press); }
+.list-item.current { box-shadow: inset 0 0 0 2px var(--accent); }
+.list-item img, .list-item .ph { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: #3a3a3d; object-fit: contain; }
+.badge { padding: 3px 8px; border-radius: 10px; background: rgba(52,199,89,.15); font-size: 11px; color: var(--ok); }
 
 .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 0; }
-.numpad button { height: 74px; font-size: 30px; font-weight: 600; border-radius: 20px; }
-.numpad button:active { background: rgba(255,255,255,.08); }
-.extra-keys { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.numpad button { height: 74px; border-radius: 20px; font-size: 30px; font-weight: 600; }
+.numpad button:active { transform: scale(0.92); background: rgba(255,255,255,.08); }
+.extra-keys { margin-top: 8px; display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .extra-keys.open { display: grid; }
-.color-row { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; justify-items: center; }
-.color-key { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; transition: transform .1s; }
+.color-row { margin-top: 18px; display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; }
+.color-key { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; }
 .color-key:active { transform: scale(.9); }
 .color-key svg { width: 22px; height: 22px; fill: #fff; }
 
 .sleep-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.sleep-grid .key.selected { box-shadow: inset 0 0 0 2px var(--accent); }
-
-.list { display: flex; flex-direction: column; gap: 6px; }
-.list-item {
-    display: flex; align-items: center; gap: 14px;
-    padding: 12px 14px; border-radius: 16px; background: var(--card);
-    text-align: left; font-size: 16px;
-}
-.list-item:active { background: #38383b; }
-.list-item.current { box-shadow: inset 0 0 0 2px var(--accent); }
-.list-item img, .list-item .ph { width: 40px; height: 40px; border-radius: 10px; background: #3a3a3d; object-fit: contain; flex: none; display: grid; place-items: center; }
-.badge { font-size: 11px; padding: 3px 8px; border-radius: 10px; background: rgba(52,199,89,.15); color: var(--ok); }
-
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #333336; font-size: 15px; }
-.setting:last-child { border-bottom: none; }
-.setting input[type="range"] { width: 48%; accent-color: var(--accent); }
-.setting .sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
-.switch { position: relative; width: 50px; height: 30px; flex: none; }
-.switch input { opacity: 0; width: 0; height: 0; }
-.switch span { position: absolute; inset: 0; border-radius: 15px; background: #48484b; transition: background .2s; cursor: pointer; }
-.switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
-.switch input:checked + span { background: var(--ok); }
-.switch input:checked + span::after { transform: translateX(20px); }
-/* TV pairing (bottom of Settings) */
-.pair-section { margin-top: 6px; }
-.settings-heading { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 12px 0 2px; }
-.pair-section .setting { border-bottom: none; }
-.pair-steps { margin: 2px 0 6px; padding: 14px 16px 14px 34px; border-radius: 16px; background: var(--card); font-size: 14px; line-height: 1.45; color: #d6d6da; }
-.pair-steps li + li { margin-top: 8px; }
-.pair-steps strong { color: var(--text); font-weight: 600; }
-.pill-btn.accent { background: var(--accent); color: #111; font-weight: 600; }
-.pill-btn.accent:active { background: #a3adff; }
-.pill-btn.danger.confirming { background: var(--danger); color: #fff; }
-.pill-btn:disabled { opacity: .6; }
-/* Buttons in settings rows keep their size on one line; the description beside them wraps instead */
-.setting .pill-btn { flex: none; white-space: nowrap; }
-.setting .sub.warn { color: var(--c-yellow); }
-.conn-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 8px; }
-.conn-dot.on { background: var(--ok); }
 
 /* ==========================================================================
    Toast
    ========================================================================== */
 .toast {
     position: fixed; z-index: 20; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom));
-    transform: translate(-50%, 20px);
     max-width: calc(100% - 48px);
-    background: #f2f2f3; color: #111; font-size: 14px; font-weight: 500; text-align: center;
-    padding: 10px 18px; border-radius: 20px;
+    padding: 10px 18px;
+    border-radius: 20px;
+    background: #f2f2f3;
+    font-size: 14px; font-weight: 500; text-align: center; color: #111;
     opacity: 0; pointer-events: none;
+    transform: translate(-50%, 20px);
     transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.keyboard-open .toast { bottom: calc(var(--kb, 0px) + 16px); }
 
 /* ==========================================================================
-   Press feedback
-   Responds the moment a finger lands (:active), not on release. 120 ms, strong ease-out.
-   Buttons scale slightly; list rows only change colour (iOS rows don't shrink).
+   Press feedback: responds as soon as a finger lands (:active), 120 ms ease-out.
+   Buttons scale slightly (see their :active rules); list rows only change colour.
    ========================================================================== */
 .round-btn, .inputs-pill, .chip, .small-round, .pill-btn, .key, .bottombar button, .mid button,
 .color-key, .corner-btn, .back-btn, .numpad button, .list-item, .menu-item, .app-icon, .rocker button {
@@ -595,50 +606,20 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     transition-duration: var(--dur-press);
     transition-timing-function: var(--ease-out);
 }
-.inputs-pill:active, .small-round:active, .pill-btn:active, .key:active, .chip:active { transform: scale(0.96); }
-.mid button:active { transform: scale(0.97); }
-.numpad button:active { transform: scale(0.92); }
-.bottombar button:active { transform: scale(0.97); }
+/* Mute ↔ muted is a state change, not a press: a calmer cross-fade. */
+.mid .mute-btn { transition-duration: var(--dur-press), var(--dur-fast), var(--dur-fast), var(--dur-press); }
+
 /* ==========================================================================
-   Volume rocker = slider. The fill shows the level; press and drag to slide.
+   Reduced motion: keep fades that explain a change, drop sliding and scaling.
    ========================================================================== */
-.vol-rocker { position: relative; touch-action: none; }
-.vol-rocker > button, .vol-rocker > .label { position: relative; z-index: 1; }
-.vol-fill {
-    position: absolute; inset: 0;
-    background: rgba(255,255,255,.09);
-    transform-origin: bottom;
-    transform: scaleY(var(--level, 0));                 /* compositor-only, no layout */
-    transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
-    pointer-events: none;
-}
-.vol-rocker.muted .vol-fill { background: rgba(255,107,97,.10); }
-.vol-rocker { transition: transform var(--dur-fast) var(--ease-out); }
-.vol-rocker.scrubbing { transform: scale(1.03); }      /* grows under the finger, like Control Center */
-.vol-rocker.scrubbing .vol-fill { background: rgba(255,255,255,.2); transition: background-color var(--dur-fast) var(--ease-out); } /* 1:1 while dragging: no transform easing */
-.vol-rocker.scrubbing .label small { font-size: 22px; font-weight: 600; color: var(--text); min-height: 26px; }
-.vol-rocker .label small { transition: font-size var(--dur-fast) var(--ease-out); }
-.vol-rocker > button:active:not(.pressed) { background: none; } /* a press may turn into a drag: JS decides */
-.vol-rocker > button.pressed { background: var(--surface-press); }
-
-@media (prefers-reduced-motion: reduce) {
-    .vol-rocker.scrubbing { transform: none; }
-    .vol-rocker .label small { transition: none; }
-}
-
-/* Mute ↔ muted is a state change, not a press: a calmer cross-fade */
-.mid .mute-btn { transition-property: transform, background-color, color; transition-duration: var(--dur-press), var(--dur-fast), var(--dur-fast); }
-
-/* Dots: the active one grows on the same curve as everything else */
-.dots i { transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
-
-/* Reduced motion: gentler, not none. Keep fades that explain a change; drop sliding and scaling. */
 @media (prefers-reduced-motion: reduce) {
     .sheet { transform: none; opacity: 0; visibility: hidden; transition: opacity var(--dur-fast) ease, visibility 0s linear var(--dur-fast); }
     .sheet.open { opacity: 1; visibility: visible; transition: opacity var(--dur-fast) ease; }
     .toast, .toast.show { transform: translate(-50%, 0); }
     .touch-dot, .touch-dot.lifting { scale: 1; }
-    :active { transform: none !important; }
+    .vol-rocker.scrubbing { transform: none; }
+    .vol-rocker .label small { transition: none; }
     .banner { translate: none; }
     .pages { scroll-behavior: auto; }
+    :active { transform: none !important; }
 }

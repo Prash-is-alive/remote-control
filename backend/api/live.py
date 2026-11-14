@@ -17,8 +17,10 @@ Server -> browser (JSON):
 import json
 import logging
 
+from werkzeug.exceptions import BadRequest
+
 from ..extensions import sock, status_hub, tv
-from .remote import ALLOWED_BUTTONS
+from .remote import check_button
 from .responses import clamp
 
 logger = logging.getLogger(__name__)
@@ -26,8 +28,7 @@ logger = logging.getLogger(__name__)
 
 def handle(msg):
     """Run one client message. Returns a reply dict or None."""
-    # Text commands keep their spaces, so handle them before splitting.
-    if msg.startswith('t '):
+    if msg.startswith('t '):  # text keeps its spaces, so handle it before splitting
         tv.insert_text(msg[2:])
         return None
     parts = msg.split()
@@ -40,9 +41,10 @@ def handle(msg):
         logger.info("remote: click")
         tv.pointer_click()
     elif kind == 'b':
-        name = parts[1].upper() if len(parts) > 1 else ''
-        if name not in ALLOWED_BUTTONS:
-            return {'type': 'error', 'message': f'Unknown button: {name}'}
+        try:
+            name = check_button(parts[1] if len(parts) > 1 else '')
+        except BadRequest as e:
+            return {'type': 'error', 'message': e.description}
         logger.info("remote: button %s", name)  # logged so unexpected presses can be traced
         tv.button(name)
     elif kind == 'v':

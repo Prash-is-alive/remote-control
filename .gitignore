@@ -1,9 +1,36 @@
+# Python
 __pycache__/
+*.py[cod]
 .venv/
-.DS_Store
+venv/
+*.egg-info/
+build/
+dist/
 
-# TV pairing key (private): created on first pair
+# Tooling caches and reports
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+node_modules/
+*.log
+
+# Local settings (the backend reads TV_IP, TV_MAC, ports, ... from the environment)
+.env
+.env.*
+
+# Private, machine-specific data: the TV pairing key and any HTTPS certificates
 data/*
 !data/.gitkeep
-.claude
+*.pem
+*.key
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Claude Code skills (installed locally with `npx skills add`)
+.claude/
 skills-lock.json

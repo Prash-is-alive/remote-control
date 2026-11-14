@@ -1,7 +1,7 @@
 // Inputs sheet: HDMI / AV sources, with the current one highlighted.
-import { api } from './api.js';
-import { closeSheets, openSheet } from './sheets.js';
-import { $, emptyMessage, haptic, iconImage, toast } from './ui.js';
+import { api } from '../core/api.js';
+import { closeSheets, openSheet } from '../ui/sheets.js';
+import { $, emptyMessage, haptic, iconImage, toast } from '../ui/helpers.js';
 
 export async function openInputs() {
     openSheet('inputs');

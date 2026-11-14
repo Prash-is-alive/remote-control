@@ -1,10 +1,10 @@
 // TV pairing, at the bottom of Settings.
 //   paired      -> Unpair (tap twice: the first tap turns it into "Confirm unpair" for 4 s)
 //   not paired  -> the steps and a Pair button that shows the TV's "Allow" prompt and waits for it
-import { api } from './api.js';
-import { openSheet } from './sheets.js';
-import { onStatus } from './status.js';
-import { $, haptic, toast } from './ui.js';
+import { api } from '../core/api.js';
+import { openSheet } from '../ui/sheets.js';
+import { onStatus } from '../state/status.js';
+import { $, haptic, toast } from '../ui/helpers.js';
 
 const CONFIRM_FOR = 4000;
 let confirmTimer = null;
