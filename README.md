@@ -7,6 +7,7 @@ A phone web app that controls an LG webOS TV over your home Wi-Fi.
 - **Apps and inputs:** launch any installed app, switch HDMI/AV
 - **Live typing:** text appears in the TV's search box as you type; voice input too
 - **YouTube links:** paste a link and it plays on the TV
+- **Message on TV:** type a short message and it pops up in the corner of the TV screen
 - **Screen off:** picture off, sound keeps playing (for music)
 - **Sleep timer:** the backend turns the TV off after 15 min to 2 h
 - **Add to Home Screen:** opens full-screen like an app
@@ -86,6 +87,7 @@ remote-control/
 | POST | `/api/tv/power` | | Toggle power |
 | POST | `/api/tv/screen` | `{"on": false}` | Screen off / on |
 | GET, POST, DELETE | `/api/tv/sleep` | `{"minutes": 30}` | Read, set (0 cancels), cancel sleep timer |
+| POST | `/api/tv/toast` | `{"message": "Dinner's ready"}` | Show a message on the TV screen (max 200 characters) |
 | POST | `/api/tv/button` | `{"name": "MUTE"}` | Press a remote button |
 | POST | `/api/tv/text` | `{"text": "...", "enter": true}` | Type into the TV's text field |
 | POST | `/api/tv/keyboard` | `{"delete": 1, "insert": "a", "enter": false}` | Live-typing edit |

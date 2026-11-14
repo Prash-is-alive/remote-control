@@ -131,6 +131,11 @@ class LGWebOSTV:
         if enter:
             self.send_enter()
 
+    # ---------- on-screen message ----------
+    def show_toast(self, message):
+        """Show a short message in the corner of the TV screen for a few seconds."""
+        self.request('system.notifications/createToast', {'message': message})
+
     # ---------- apps ----------
     def list_apps(self):
         """Installed apps in launcher order."""

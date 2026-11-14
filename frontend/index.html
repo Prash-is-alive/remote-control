@@ -40,6 +40,7 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
     <symbol id="i-screen-off" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M3 3l18 18"/></symbol>
     <symbol id="i-play-yt" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/></symbol>
     <symbol id="m-rew" viewBox="0 0 24 24"><path d="M11 6v12L3 12zM20 6v12l-8-6z"/></symbol>
     <symbol id="m-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
     <symbol id="m-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
@@ -155,6 +156,14 @@
                     <form class="row" id="youtubeForm">
                         <input type="url" class="field" id="youtubeUrl" placeholder="Paste a youtube.com or youtu.be link" autocomplete="off" inputmode="url">
                         <button class="small-round accent" type="submit" aria-label="Play on TV"><svg class="i"><use href="#i-play-yt"/></svg></button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>Message on TV</h3>
+                    <form class="row" id="tvMessageForm">
+                        <input type="text" class="field" id="tvMessage" placeholder="e.g. Dinner's ready!" maxlength="200" autocomplete="off" enterkeyhint="send">
+                        <button class="small-round" type="submit" aria-label="Show message on TV"><svg class="i"><use href="#i-message"/></svg></button>
                     </form>
                 </div>
 

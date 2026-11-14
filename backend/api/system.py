@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from flask import Blueprint
+from werkzeug.exceptions import BadRequest
 
 from ..extensions import sleep_timer, status_hub, tv
 from ..tv import TVError
@@ -11,6 +12,7 @@ from .responses import body, ok, require
 bp = Blueprint('system', __name__, url_prefix='/api')
 
 SLEEP_MAX_MINUTES = 12 * 60
+TOAST_MAX_CHARS = 200
 
 
 @bp.get('/health')
@@ -44,6 +46,16 @@ def screen():
     on = bool(body().get('on'))
     tv.set_screen(on)
     return ok(on=on)
+
+
+@bp.post('/tv/toast')
+def toast():
+    """{"message": "Dinner's ready"}: shows the message on the TV screen."""
+    message = require(body(), 'message').strip()
+    if not message:
+        raise BadRequest('Missing "message"')
+    tv.show_toast(message[:TOAST_MAX_CHARS])
+    return ok()
 
 
 @bp.get('/tv/sleep')
