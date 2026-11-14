@@ -1,44 +1,17 @@
 #!/bin/bash
+# Smart Remote: starts the backend (port 8000) and the web app server (port 8080).
 
-# Smart Remote Server Startup Script
+cd "$(dirname "$0")"
+PY=.venv/bin/python
+[ -x "$PY" ] || PY=python3
 
-echo "🎛️  Smart Remote Backend Server"
-echo "=================================="
-echo ""
+"$PY" -c "import flask, flask_sock, websocket" 2>/dev/null || "$PY" -m pip install -r requirements.txt || exit 1
 
-# Check if Python 3 is installed
-if ! command -v python3 &> /dev/null; then
-    echo "❌ Python 3 is not installed"
-    echo "Please install Python 3 first"
-    exit 1
-fi
+IP=$(ipconfig getifaddr en0 2>/dev/null || echo localhost)
+echo "Open on your phone: http://$IP:8080/smart-remote-updated.html"
+echo "Press Ctrl+C to stop both servers"
 
-# Check if requirements are installed
-echo "📦 Checking dependencies..."
-python3 -c "import flask" 2>/dev/null
-if [ $? -ne 0 ]; then
-    echo "⚠️  Installing dependencies..."
-    pip install -r requirements.txt
-    if [ $? -ne 0 ]; then
-        echo "❌ Failed to install dependencies"
-        exit 1
-    fi
-fi
-
-echo "✅ Dependencies OK"
-echo ""
-
-# Start the server
-echo "🚀 Starting backend server..."
-echo ""
-echo "========================================="
-echo "Server running on: http://localhost:5000"
-echo "========================================="
-echo ""
-echo "🌐 Open this in your browser:"
-echo "   smart-remote-updated.html"
-echo ""
-echo "Press Ctrl+C to stop the server"
-echo ""
-
-python3 backend.py
+"$PY" serve.py &
+WEB_PID=$!
+trap 'kill $WEB_PID 2>/dev/null' EXIT
+"$PY" backend.py

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Smart Remote Backend - Control LG WebOS TV & Haier AC
+Smart Remote Backend - Control an LG webOS TV
 """
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+from flask_sock import Sock
 import copy
 import json
 import os
@@ -15,6 +16,7 @@ import logging
 from datetime import datetime
 import websocket
 import threading
+import time
 import urllib3
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)  # TV icons use a self-signed cert
@@ -23,6 +25,7 @@ from lg_handshake import REGISTRATION_MESSAGE
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}})
+sock = Sock(app)
 
 # Allow all origins with custom headers
 @app.after_request
@@ -50,20 +53,6 @@ tv_state = {
     'channel': 1,
     'app': 'unknown'
 }
-
-ac_state = {
-    'logged_in': False,
-    'power': False,
-    'temperature': 24,
-    'mode': 'cool',
-    'fan_speed': 'auto',
-    'sleep_mode': False,
-    'eco_mode': False
-}
-
-# HaiSmart credentials
-haismart_token = None
-haismart_device_id = None
 
 # ======================== TV Control ========================
 
@@ -94,6 +83,7 @@ class LGWebOSTV:
         self.client_key = self._load_key()
         self.last_error = None
         self.lock = threading.RLock()
+        self.input_lock = threading.Lock()
 
     # ---------- key storage ----------
     def _load_key(self):
@@ -235,8 +225,12 @@ class LGWebOSTV:
         self._input_send(f'type:scroll\ndx:{int(dx)}\ndy:{int(dy)}\n\n')
 
     def _input_send(self, message):
-        """Send a raw message on the pointer input socket (opened lazily)."""
-        with self.lock:
+        """Send a raw message on the pointer input socket (opened lazily).
+
+        Uses its own lock so pointer moves never wait behind a slow request
+        (e.g. loading the app list) on the main socket.
+        """
+        with self.input_lock:
             for attempt in range(2):
                 try:
                     if self.input_ws is None:
@@ -392,163 +386,52 @@ class LGWebOSTV:
         except TVError:
             return None
 
+    def list_inputs(self):
+        """External inputs (HDMI, AV, ...). Also caches their icon URLs for the icon proxy."""
+        devices = self.request('tv/getExternalInputList').get('devices', [])
+        if not hasattr(self, 'icon_urls'):
+            self.icon_urls = {}
+        self.icon_urls.update({d['id']: d.get('icon') for d in devices if d.get('id')})
+        return [{
+            'id': d['id'],
+            'label': d.get('label') or d['id'],
+            'connected': bool(d.get('connected')),
+            'appId': d.get('appId'),
+        } for d in devices if d.get('id')]
+
+    def switch_input(self, input_id):
+        return self._safe(self.request, 'tv/switchInput', {'inputId': input_id})
+
     def fetch_icon(self, app_id):
-        """Download an app icon from the TV (self-signed HTTPS, so the browser can't load it directly)."""
+        """Download an app/input icon from the TV (self-signed HTTPS, so the browser can't load it directly)."""
         url = getattr(self, 'icon_urls', {}).get(app_id)
         if url is None:
             self.list_apps()
             url = self.icon_urls.get(app_id)
+        if url is None:
+            self.list_inputs()
+            url = self.icon_urls.get(app_id)
         if not url:
             raise TVError(f'No icon for {app_id}')
-        resp = requests.get(url, verify=False, timeout=5)
-        resp.raise_for_status()
-        return resp.content, resp.headers.get('Content-Type', 'image/png')
-
-# ======================== AC Control ========================
-
-class HaiSmartAC:
-    """Control Haier AC via HaiSmart API"""
-
-    def __init__(self):
-        self.base_url = 'https://api.haierh.com'  # Haier API endpoint
-        self.token = None
-        self.device_id = None
-        self.user_id = None
-        self.session = requests.Session()
-        self.session.headers.update({
-            'User-Agent': 'HaiSmart/1.0 (Mobile)',
-            'Content-Type': 'application/json'
-        })
-
-    def login(self, email, password):
-        """Login to HaiSmart account"""
-        try:
-            # This is a placeholder - actual Haier API may differ
-            payload = {
-                'email': email,
-                'password': password,
-                'device_type': 'mobile'
-            }
-
-            response = self.session.post(
-                f'{self.base_url}/v1/login',
-                json=payload,
-                timeout=10
-            )
-
-            if response.status_code == 200:
-                data = response.json()
-                self.token = data.get('token')
-                self.user_id = data.get('user_id')
-                self.session.headers.update({
-                    'Authorization': f'Bearer {self.token}'
-                })
-                logger.info("Logged in to HaiSmart")
-                return True
-            else:
-                logger.error(f"Login failed: {response.text}")
-                return False
-
-        except Exception as e:
-            logger.error(f"Login error: {e}")
-            return False
-
-    def get_devices(self):
-        """Fetch list of devices"""
-        try:
-            response = self.session.get(
-                f'{self.base_url}/v1/devices',
-                timeout=10
-            )
-
-            if response.status_code == 200:
-                devices = response.json()
-                # Find AC device
-                for device in devices:
-                    if device.get('device_type') == 'ac':
-                        self.device_id = device.get('device_id')
-                        logger.info(f"Found AC device: {self.device_id}")
-                        return True
-                return False
-            else:
-                logger.error(f"Failed to get devices: {response.text}")
-                return False
-
-        except Exception as e:
-            logger.error(f"Error fetching devices: {e}")
-            return False
-
-    def send_command(self, command, value=None):
-        """Send command to AC device"""
-        if not self.token or not self.device_id:
-            logger.error("Not authenticated or device not found")
-            return False
-
-        try:
-            payload = {
-                'device_id': self.device_id,
-                'command': command,
-            }
-
-            if value is not None:
-                payload['value'] = value
-
-            response = self.session.post(
-                f'{self.base_url}/v1/devices/control',
-                json=payload,
-                timeout=10
-            )
-
-            if response.status_code == 200:
-                logger.info(f"Command sent: {command}={value}")
-                return True
-            else:
-                logger.error(f"Command failed: {response.text}")
-                return False
-
-        except Exception as e:
-            logger.error(f"Error sending command: {e}")
-            return False
-
-    def power_on(self):
-        """Turn AC on"""
-        return self.send_command('power', 'on')
-
-    def power_off(self):
-        """Turn AC off"""
-        return self.send_command('power', 'off')
-
-    def set_temperature(self, temp):
-        """Set temperature"""
-        temp = max(16, min(32, int(temp)))
-        return self.send_command('temperature', temp)
-
-    def set_mode(self, mode):
-        """Set AC mode: cool, heat, auto, dry, fan"""
-        valid_modes = ['cool', 'heat', 'auto', 'dry', 'fan']
-        if mode in valid_modes:
-            return self.send_command('mode', mode)
-        return False
-
-    def set_fan_speed(self, speed):
-        """Set fan speed: auto, low, medium, high"""
-        valid_speeds = ['auto', 'low', 'medium', 'high']
-        if speed in valid_speeds:
-            return self.send_command('fan_speed', speed)
-        return False
-
-    def set_sleep_mode(self, enabled):
-        """Enable/disable sleep mode"""
-        return self.send_command('sleep_mode', 'on' if enabled else 'off')
-
-    def set_eco_mode(self, enabled):
-        """Enable/disable eco mode"""
-        return self.send_command('eco_mode', 'on' if enabled else 'off')
+        cache = self.__dict__.setdefault('icon_cache', {})
+        if url in cache:
+            return cache[url]
+        # The TV's web server sometimes drops a request when many icons load at once: retry once
+        for attempt in range(2):
+            try:
+                resp = requests.get(url, verify=False, timeout=5)
+                resp.raise_for_status()
+                break
+            except requests.RequestException:
+                if attempt:
+                    raise
+                time.sleep(0.3)
+        cache[url] = (resp.content, resp.headers.get('Content-Type', 'image/png'))
+        return cache[url]
 
 # ======================== Initialize Devices ========================
 
 tv = LGWebOSTV(TV_IP, TV_PORT, TV_MAC)
-ac = HaiSmartAC()
 
 # ======================== CORS Preflight ========================
 
@@ -571,7 +454,6 @@ def health():
         'status': 'ok',
         'timestamp': datetime.now().isoformat(),
         'tv': {'connected': tv.connected, 'paired': bool(tv.client_key)},
-        'ac': {'logged_in': ac_state['logged_in']}
     })
 
 # -------- TV Routes --------
@@ -704,9 +586,56 @@ ALLOWED_BUTTONS = {
     'UP', 'DOWN', 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'HOME', 'MENU', 'EXIT', 'INFO',
     'MUTE', 'VOLUMEUP', 'VOLUMEDOWN', 'CHANNELUP', 'CHANNELDOWN',
     'PLAY', 'PAUSE', 'STOP', 'REWIND', 'FASTFORWARD',
-    'RED', 'GREEN', 'YELLOW', 'BLUE', 'ASTERISK', 'CC', 'DASH',
+    'RED', 'GREEN', 'YELLOW', 'BLUE', 'ASTERISK', 'CC', 'DASH', 'GUIDE', 'LIST',
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
 }
+
+@app.route('/api/tv/inputs', methods=['GET'])
+def tv_inputs():
+    """List external inputs (HDMI 1, AV, ...) plus the app currently on screen"""
+    try:
+        inputs = tv.list_inputs()
+    except Exception as e:
+        tv.last_error = str(e)
+        return tv_error()
+    return jsonify({'status': 'success', 'inputs': inputs, 'foreground': tv.foreground_app()})
+
+@app.route('/api/tv/input', methods=['POST'])
+def tv_switch_input():
+    """Switch input: {"id": "HDMI_1"}"""
+    input_id = (request.get_json(silent=True) or {}).get('id', '')
+    return tv_ok(input=input_id) if tv.switch_input(input_id) else tv_error()
+
+# -------- Low-latency WebSocket (touchpad) --------
+
+@sock.route('/api/tv/ws')
+def tv_ws(ws):
+    """One persistent socket for the touchpad, so moves don't pay HTTP overhead.
+
+    Messages (text):  "m dx dy" move · "s dx dy" scroll · "c" click · "b NAME" button
+    Replies only on error: "e <message>"
+    """
+    while True:
+        msg = ws.receive()
+        if msg is None:
+            break
+        parts = msg.split()
+        if not parts:
+            continue
+        try:
+            kind = parts[0]
+            if kind == 'm':
+                tv.mouse_move(max(-500, min(500, int(parts[1]))), max(-500, min(500, int(parts[2]))))
+            elif kind == 's':
+                tv.mouse_scroll(max(-200, min(200, int(parts[1]))), max(-200, min(200, int(parts[2]))))
+            elif kind == 'c':
+                tv.mouse_click()
+            elif kind == 'b' and len(parts) > 1 and parts[1].upper() in ALLOWED_BUTTONS:
+                tv.button(parts[1].upper())
+            elif kind == 'p':
+                ws.send('p')  # ping for latency checks
+        except Exception as e:
+            ws.send(f'e {e}')
 
 @app.route('/api/tv/button', methods=['POST'])
 def tv_button():
@@ -735,93 +664,6 @@ def tv_mouse_scroll():
     dx = max(-200, min(200, int(data.get('dx', 0))))
     dy = max(-200, min(200, int(data.get('dy', 0))))
     return tv_ok() if tv._safe(tv.mouse_scroll, dx, dy) else tv_error()
-
-# -------- AC Routes --------
-
-@app.route('/api/ac/login', methods=['POST'])
-def ac_login():
-    """Login to HaiSmart"""
-    data = request.json
-    email = data.get('email')
-    password = data.get('password')
-
-    if ac.login(email, password):
-        if ac.get_devices():
-            ac_state['logged_in'] = True
-            return jsonify({'status': 'success'})
-
-    return jsonify({'status': 'error', 'message': 'Login failed'}), 401
-
-@app.route('/api/ac/status', methods=['GET'])
-def ac_status():
-    """Get AC status"""
-    return jsonify(ac_state)
-
-@app.route('/api/ac/power/on', methods=['POST'])
-def ac_power_on():
-    """Turn AC on"""
-    if ac.power_on():
-        ac_state['power'] = True
-        return jsonify({'status': 'success', 'power': True})
-    return jsonify({'status': 'error'}), 500
-
-@app.route('/api/ac/power/off', methods=['POST'])
-def ac_power_off():
-    """Turn AC off"""
-    if ac.power_off():
-        ac_state['power'] = False
-        return jsonify({'status': 'success', 'power': False})
-    return jsonify({'status': 'error'}), 500
-
-@app.route('/api/ac/temperature', methods=['POST'])
-def ac_temperature():
-    """Set temperature"""
-    data = request.json
-    temp = data.get('temperature')
-    if ac.set_temperature(temp):
-        ac_state['temperature'] = temp
-        return jsonify({'status': 'success', 'temperature': temp})
-    return jsonify({'status': 'error'}), 500
-
-@app.route('/api/ac/mode', methods=['POST'])
-def ac_mode():
-    """Set AC mode"""
-    data = request.json
-    mode = data.get('mode')
-    if ac.set_mode(mode):
-        ac_state['mode'] = mode
-        return jsonify({'status': 'success', 'mode': mode})
-    return jsonify({'status': 'error'}), 500
-
-@app.route('/api/ac/fan-speed', methods=['POST'])
-def ac_fan_speed():
-    """Set fan speed"""
-    data = request.json
-    speed = data.get('speed')
-    if ac.set_fan_speed(speed):
-        ac_state['fan_speed'] = speed
-        return jsonify({'status': 'success', 'fan_speed': speed})
-    return jsonify({'status': 'error'}), 500
-
-@app.route('/api/ac/sleep-mode', methods=['POST'])
-def ac_sleep_mode():
-    """Toggle sleep mode"""
-    data = request.json
-    enabled = data.get('enabled', False)
-    if ac.set_sleep_mode(enabled):
-        ac_state['sleep_mode'] = enabled
-        return jsonify({'status': 'success', 'sleep_mode': enabled})
-    return jsonify({'status': 'error'}), 500
-
-@app.route('/api/ac/eco-mode', methods=['POST'])
-def ac_eco_mode():
-    """Toggle eco mode"""
-    data = request.json
-    enabled = data.get('enabled', False)
-    if ac.set_eco_mode(enabled):
-        ac_state['eco_mode'] = enabled
-        return jsonify({'status': 'success', 'eco_mode': enabled})
-    return jsonify({'status': 'error'}), 500
 
 # ======================== Main ========================
 

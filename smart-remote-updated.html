@@ -1,1058 +1,1046 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Remote - TV & AC Control</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#232325">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>TV Remote</title>
+<style>
+    :root {
+        --bg: #232325;
+        --surface: #48484b;
+        --surface-press: #5c5c60;
+        --pad: #18181a;
+        --pill: #0c0c0d;
+        --pill-press: #1e1e20;
+        --text: #f2f2f3;
+        --muted: #8e8e93;
+        --faint: #5a5a5f;
+        --accent: #8b97ff;
+        --power: #e5483e;
+        --ok: #34c759;
+        --danger: #ff6b61;
+        --c-red: #f0588d;
+        --c-green: #3d9c94;
+        --c-yellow: #f0913a;
+        --c-blue: #3f8fe0;
+    }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 10px;
-            color: #333;
-        }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-        }
+    html, body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+        overscroll-behavior: none;
+    }
 
-        .header {
-            text-align: center;
-            color: white;
-            margin-bottom: 20px;
-            padding: 15px;
-        }
+    body { overflow: hidden; }
 
-        .header h1 {
-            font-size: 28px;
-            margin-bottom: 5px;
-        }
+    button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: none;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+    }
 
-        .tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 15px;
-        }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-        .tab-btn {
-            flex: 1;
-            padding: 12px;
-            border: none;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            background: rgba(255, 255, 255, 0.3);
-            color: white;
-            transition: all 0.3s;
-        }
+    svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-        .tab-btn.active {
-            background: white;
-            color: #667eea;
-        }
+    .remote {
+        max-width: 440px;
+        height: 100dvh;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+        gap: 12px;
+    }
 
-        .content {
-            background: white;
-            border-radius: 15px;
-            padding: 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-        }
+    /* ---------- Top bar ---------- */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-        .section {
-            display: none;
-        }
+    .round-btn {
+        width: 52px; height: 52px; flex: none;
+        border-radius: 50%;
+        display: grid; place-items: center;
+        background: var(--pill);
+        transition: transform .1s, background .15s;
+    }
+    .round-btn:active { transform: scale(.94); background: var(--pill-press); }
+    .round-btn.power { background: var(--power); color: #fff; }
+    .round-btn.power:active { background: #c93b32; }
 
-        .section.active {
-            display: block;
-        }
+    .inputs-pill {
+        height: 52px; padding: 0 22px;
+        border-radius: 26px;
+        display: flex; align-items: center; gap: 12px;
+        background: var(--pill);
+        font-size: 19px; font-weight: 500;
+    }
+    .inputs-pill:active { background: var(--pill-press); }
+    .inputs-pill svg.i { width: 24px; height: 24px; }
 
-        .status-bar {
-            background: #f0f0f0;
-            padding: 12px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            text-align: center;
-            font-size: 13px;
-            color: #666;
-        }
+    .status {
+        font-size: 13px; text-align: center; color: var(--muted);
+        padding: 8px 12px; border-radius: 12px; background: #2c2c2f;
+        cursor: pointer;
+    }
+    .status.error { color: var(--danger); }
+    .status[hidden] { display: none; }
 
-        .status-bar.connected {
-            background: #d4edda;
-            color: #155724;
-        }
+    /* ---------- VOL / 123 / GUIDE / CH ---------- */
+    .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+        height: clamp(170px, 27vh, 230px);
+        flex: none;
+    }
 
-        .status-bar.error {
-            background: #f8d7da;
-            color: #721c24;
-        }
+    .rocker {
+        background: var(--surface);
+        border-radius: 30px;
+        display: grid;
+        grid-template-rows: 1fr auto 1fr;
+        overflow: hidden;
+    }
+    .rocker button { display: grid; place-items: center; transition: background .12s; }
+    .rocker button:active, .rocker button.held { background: var(--surface-press); }
+    .rocker .label { text-align: center; font-size: 17px; letter-spacing: .5px; pointer-events: none; }
+    .rocker svg.i { width: 30px; height: 30px; stroke-width: 1.6; }
 
-        .remote-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-bottom: 20px;
-        }
+    .mid { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
+    .mid button {
+        background: var(--surface);
+        border-radius: 30px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        transition: background .12s;
+    }
+    .mid button:active { background: var(--surface-press); }
+    .num-label { font-size: 22px; font-weight: 700; letter-spacing: 1px; line-height: 1; }
+    .color-dots { display: flex; gap: 4px; }
+    .color-dots i { width: 6px; height: 6px; border-radius: 50%; }
+    .guide-label { font-size: 11px; font-weight: 800; letter-spacing: .3px; line-height: 1; }
 
-        .btn {
-            padding: 15px;
-            border: none;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            background: #667eea;
-            color: white;
-        }
+    /* ---------- Page dots ---------- */
+    .dots { display: flex; justify-content: center; gap: 4px; flex: none; }
+    .dots button { padding: 6px; }
+    .dots i { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); transition: background .2s, transform .2s; }
+    .dots button.active i { background: #b9b9bd; transform: scale(1.25); }
 
-        .btn:hover {
-            background: #5568d3;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-        }
+    /* ---------- Swipeable pages ---------- */
+    .pages {
+        flex: 1; min-height: 0;
+        display: flex;
+        overflow-x: auto; overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        margin: 0 -16px;
+    }
+    .pages::-webkit-scrollbar { display: none; }
+    .page {
+        flex: 0 0 100%;
+        scroll-snap-align: center;
+        scroll-snap-stop: always;
+        padding: 0 16px;
+        min-height: 0;
+        display: flex; flex-direction: column;
+    }
 
-        .btn:active {
-            transform: translateY(0);
-        }
+    .corner-btn {
+        position: absolute; z-index: 2;
+        width: 48px; height: 48px;
+        display: grid; place-items: center;
+        border-radius: 50%;
+        color: var(--text);
+    }
+    .corner-btn:active { background: rgba(255,255,255,.08); }
+    .corner-btn.tl { top: 8px; left: 8px; }
+    .corner-btn.bl { bottom: 8px; left: 8px; }
 
-        .btn.secondary {
-            background: #f0f0f0;
-            color: #333;
-        }
+    /* Touchpad */
+    .pad-card {
+        position: relative;
+        flex: 1; min-height: 0;
+        border-radius: 26px;
+        background: var(--pad);
+        overflow: hidden;
+    }
+    .surface {
+        position: absolute; inset: 0;
+        touch-action: none;
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+        cursor: crosshair;
+    }
+    .surface-hint {
+        position: absolute; inset: 0;
+        display: grid; place-items: center;
+        padding: 0 64px;
+        text-align: center; font-size: 13px; line-height: 1.8;
+        color: rgba(255,255,255,.28);
+        pointer-events: none;
+        transition: opacity .3s;
+    }
+    .pad-card.used .surface-hint { opacity: 0; }
+    .touch-dot {
+        position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px;
+        border-radius: 50%; background: rgba(139,151,255,.25);
+        pointer-events: none;
+    }
 
-        .btn.secondary:hover {
-            background: #e0e0e0;
-        }
+    .scroll-strip {
+        position: absolute; z-index: 2;
+        right: 12px; top: 50%; transform: translateY(-50%);
+        width: 38px; height: min(62%, 300px);
+        border-radius: 12px;
+        background: #7a7a7e;
+        touch-action: none;
+    }
+    .scroll-thumb {
+        position: absolute; left: 3px; right: 3px; top: 50%;
+        height: 40%; transform: translateY(-50%);
+        border-radius: 9px; background: #050505;
+        pointer-events: none;
+    }
+    .scroll-thumb::after {
+        content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #6b6b6f;
+    }
 
-        .btn-full {
-            grid-column: 1 / -1;
-        }
+    /* D-pad */
+    .dpad-wrap {
+        position: relative;
+        flex: 1; min-height: 0;
+        container-type: size;
+        display: grid; place-items: center;
+    }
+    .dpad {
+        position: relative;
+        width: min(100cqw - 60px, 100cqh);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #000;
+        touch-action: none;
+        user-select: none; -webkit-user-select: none;
+    }
+    .dpad .arrow {
+        position: absolute; width: 0; height: 0;
+        border: 11px solid transparent;
+        transition: transform .1s, border-color .1s;
+        pointer-events: none;
+    }
+    .dpad .arrow.up    { top: 15%;    left: 50%; transform: translate(-50%, -50%); border-bottom: 17px solid #8a8a8d; border-top: 0; }
+    .dpad .arrow.down  { bottom: 15%; left: 50%; transform: translate(-50%, 50%);  border-top: 17px solid #8a8a8d; border-bottom: 0; }
+    .dpad .arrow.left  { left: 15%;   top: 50%;  transform: translate(-50%, -50%); border-right: 17px solid #8a8a8d; border-left: 0; }
+    .dpad .arrow.right { right: 15%;  top: 50%;  transform: translate(50%, -50%);  border-left: 17px solid #8a8a8d; border-right: 0; }
+    .dpad[data-pressed="up"] .arrow.up       { border-bottom-color: #fff; }
+    .dpad[data-pressed="down"] .arrow.down   { border-top-color: #fff; }
+    .dpad[data-pressed="left"] .arrow.left   { border-right-color: #fff; }
+    .dpad[data-pressed="right"] .arrow.right { border-left-color: #fff; }
+    .dpad .ok-ring {
+        position: absolute; left: 50%; top: 50%;
+        width: 35%; height: 35%; transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 40%, #9a9a9d, #7d7d80);
+        display: grid; place-items: center;
+        pointer-events: none;
+    }
+    .dpad .ok-key {
+        width: 52%; height: 52%;
+        border-radius: 24%;
+        background: #050505;
+        box-shadow: 0 4px 10px rgba(0,0,0,.45);
+        transition: transform .1s, background .1s;
+    }
+    .dpad[data-pressed="ok"] .ok-key { transform: scale(.92); background: #2a2a2d; }
 
-        .volume-control {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            margin-bottom: 15px;
-        }
+    /* Apps page */
+    .apps-head { display: flex; gap: 10px; margin-bottom: 12px; flex: none; }
+    .search {
+        flex: 1; min-width: 0; height: 46px;
+        padding: 0 16px; border-radius: 23px;
+        border: none; outline: none;
+        background: var(--pill); color: var(--text); font-size: 15px;
+    }
+    .search::placeholder { color: var(--muted); }
+    .search:focus { box-shadow: 0 0 0 2px var(--accent); }
+    .small-round { width: 46px; height: 46px; border-radius: 50%; background: var(--pill); display: grid; place-items: center; flex: none; }
+    .small-round:active { background: var(--pill-press); }
+    .small-round svg.i { width: 22px; height: 22px; }
 
-        .volume-control input[type="range"] {
-            flex: 1;
-            height: 6px;
-            border-radius: 3px;
-            background: #ddd;
-            outline: none;
-            -webkit-appearance: none;
-        }
+    .scroll-area { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
+    .app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+    .app-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; color: #d6d6da; }
+    .app-icon {
+        width: 64px; height: 64px; border-radius: 18px;
+        background: #3a3a3d; object-fit: contain;
+        display: grid; place-items: center;
+        font-size: 24px; font-weight: 700; color: #fff;
+        transition: transform .12s;
+        outline: 2px solid transparent; outline-offset: 2px;
+    }
+    .app-tile:active .app-icon { transform: scale(.92); }
+    .app-tile.running .app-icon { outline-color: var(--accent); }
+    .app-tile span { text-align: center; line-height: 1.25; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 30px 0; }
 
-        .volume-control input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #667eea;
-            cursor: pointer;
-        }
+    /* Keyboard & media page */
+    .card { background: #2c2c2f; border-radius: 22px; padding: 16px; margin-bottom: 12px; }
+    .card h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px; }
+    .type-row { display: flex; gap: 10px; }
+    .voice-btn { width: 100%; margin-top: 10px; height: 46px; border-radius: 23px; background: var(--pill); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; }
+    .voice-btn.listening { background: var(--power); }
+    .voice-btn svg.i { width: 20px; height: 20px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 1em; }
+    .media-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .key {
+        height: 52px; border-radius: 16px; background: var(--surface);
+        display: grid; place-items: center; font-size: 14px; font-weight: 500;
+        transition: background .12s;
+    }
+    .key:active { background: var(--surface-press); }
+    .key svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+    .key-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
-        .dpad {
-            display: grid;
-            grid-template-columns: repeat(3, 60px);
-            gap: 5px;
-            justify-content: center;
-            margin-bottom: 20px;
-        }
+    /* ---------- Bottom bar ---------- */
+    .bottombar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: none; }
+    .bottombar button {
+        height: 66px; border-radius: 33px; background: var(--pill);
+        display: grid; place-items: center;
+        transition: background .12s, transform .1s;
+    }
+    .bottombar button:active { background: var(--pill-press); transform: scale(.98); }
+    .bottombar svg.i { width: 30px; height: 30px; }
 
-        .dpad-btn {
-            width: 60px;
-            height: 60px;
-            padding: 0;
-            font-size: 20px;
-        }
+    /* ---------- Bottom sheets ---------- */
+    .scrim {
+        position: fixed; inset: 0; z-index: 10;
+        background: rgba(0,0,0,.55);
+        opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+    .sheet {
+        position: fixed; z-index: 11; left: 0; right: 0; bottom: 0;
+        max-width: 440px; margin: 0 auto;
+        max-height: 78dvh; overflow-y: auto;
+        background: #222224;
+        border-radius: 30px 30px 0 0;
+        padding: 12px 24px max(28px, env(safe-area-inset-bottom));
+        transform: translateY(105%);
+        transition: transform .3s cubic-bezier(.2,.8,.2,1);
+    }
+    .sheet.open { transform: translateY(0); }
+    .handle { display: block; width: 74px; height: 6px; margin: 0 auto 22px; border-radius: 3px; background: #6b6f7a; touch-action: none; }
+    .sheet h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
 
-        .input-section {
-            margin-bottom: 20px;
-        }
+    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 0; }
+    .numpad button { height: 74px; font-size: 30px; font-weight: 600; border-radius: 20px; }
+    .numpad button:active { background: rgba(255,255,255,.08); }
+    .extra-keys { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+    .extra-keys.open { display: grid; }
+    .color-row { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; justify-items: center; }
+    .color-key { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; transition: transform .1s; }
+    .color-key:active { transform: scale(.9); }
+    .color-key svg { width: 22px; height: 22px; fill: #fff; }
 
-        .input-section label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #333;
-        }
+    .list { display: flex; flex-direction: column; gap: 6px; }
+    .list-item {
+        display: flex; align-items: center; gap: 14px;
+        padding: 12px 14px; border-radius: 16px; background: #2c2c2f;
+        text-align: left; font-size: 16px;
+    }
+    .list-item:active { background: #38383b; }
+    .list-item.current { box-shadow: inset 0 0 0 2px var(--accent); }
+    .list-item img, .list-item .ph { width: 40px; height: 40px; border-radius: 10px; background: #3a3a3d; object-fit: contain; flex: none; }
+    .list-item .sub { font-size: 12px; color: var(--muted); }
+    .list-item .grow { flex: 1; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 10px; background: rgba(52,199,89,.15); color: var(--ok); }
 
-        .input-section input[type="text"] {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            font-size: 14px;
-            margin-bottom: 8px;
-        }
+    .setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #333336; font-size: 15px; }
+    .setting:last-child { border-bottom: none; }
+    .setting input[type="range"] { width: 48%; accent-color: var(--accent); }
+    .setting .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .switch { position: relative; width: 50px; height: 30px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch span { position: absolute; inset: 0; border-radius: 15px; background: #48484b; transition: background .2s; cursor: pointer; }
+    .switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+    .switch input:checked + span { background: var(--ok); }
+    .switch input:checked + span::after { transform: translateX(20px); }
+    .pill-btn { height: 38px; padding: 0 16px; border-radius: 19px; background: var(--surface); font-size: 14px; }
+    .pill-btn:active { background: var(--surface-press); }
+    .conn-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 8px; }
+    .conn-dot.on { background: var(--ok); }
 
-        .input-section input[type="text"]:focus {
-            outline: none;
-            border-color: #667eea;
-        }
+    .toast {
+        position: fixed; z-index: 20; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom));
+        transform: translate(-50%, 20px);
+        max-width: calc(100% - 48px);
+        background: #f2f2f3; color: #111; font-size: 14px; font-weight: 500;
+        padding: 10px 18px; border-radius: 20px;
+        opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-        .voice-btn {
-            width: 100%;
-            padding: 15px;
-            background: #667eea;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 14px;
-            margin-bottom: 8px;
-        }
-
-        .voice-btn.listening {
-            background: #ff6b6b;
-            animation: pulse 1s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.7; }
-        }
-
-        .ac-section {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 4px solid #667eea;
-            margin-bottom: 15px;
-        }
-
-        .ac-section label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 10px;
-            color: #333;
-        }
-
-        .ac-section select,
-        .ac-section input[type="number"] {
-            width: 100%;
-            padding: 10px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            font-size: 14px;
-            margin-bottom: 8px;
-        }
-
-        .temp-display {
-            text-align: center;
-            font-size: 24px;
-            font-weight: 600;
-            color: #667eea;
-            margin-bottom: 10px;
-        }
-
-        .login-section {
-            background: #fff3cd;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            border-left: 4px solid #ffc107;
-        }
-
-        .login-section input {
-            width: 100%;
-            padding: 10px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            font-size: 13px;
-            margin-bottom: 8px;
-        }
-
-        .app-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 15px;
-        }
-
-        .app-btn {
-            padding: 20px;
-            text-align: center;
-            background: #f0f0f0;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            color: #333;
-            transition: all 0.2s;
-        }
-
-        .app-btn:hover {
-            background: #e0e0e0;
-            transform: translateY(-2px);
-        }
-
-        .tab-btn {
-            padding: 12px 4px;
-            white-space: nowrap;
-        }
-
-        .media-row {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
-        }
-
-        .media-row .btn {
-            padding: 12px 0;
-            font-size: 18px;
-        }
-
-        /* Touchpad */
-        .touchpad {
-            height: 55vh;
-            min-height: 280px;
-            border-radius: 12px;
-            background: linear-gradient(160deg, #2d2f45 0%, #1c1d2b 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            touch-action: none;
-            user-select: none;
-            -webkit-user-select: none;
-            -webkit-touch-callout: none;
-            cursor: crosshair;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .touchpad.active {
-            box-shadow: inset 0 0 0 2px #667eea;
-        }
-
-        .touchpad-hint {
-            color: rgba(255, 255, 255, 0.45);
-            font-size: 13px;
-            line-height: 1.7;
-            text-align: center;
-            pointer-events: none;
-        }
-
-        .touch-dot {
-            position: absolute;
-            width: 44px;
-            height: 44px;
-            margin: -22px 0 0 -22px;
-            border-radius: 50%;
-            background: rgba(102, 126, 234, 0.35);
-            pointer-events: none;
-        }
-
-        /* Installed apps */
-        .app-search {
-            flex: 1;
-            min-width: 0;
-            padding: 10px 12px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            font-size: 14px;
-        }
-
-        .app-search:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-
-        .installed-apps {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-            gap: 10px;
-        }
-
-        .app-tile {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            padding: 10px 6px;
-            border: 2px solid transparent;
-            border-radius: 10px;
-            background: #f5f5f7;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: 600;
-            color: #333;
-            transition: transform 0.15s, background 0.15s;
-        }
-
-        .app-tile:hover { background: #ebebf0; transform: translateY(-2px); }
-        .app-tile.running { border-color: #667eea; background: #eef0fd; }
-
-        .app-tile img,
-        .app-tile .app-fallback {
-            width: 56px;
-            height: 56px;
-            border-radius: 12px;
-            object-fit: contain;
-            background: #ddd;
-        }
-
-        .app-tile .app-fallback {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            color: white;
-            background: #667eea;
-        }
-
-        .app-tile span {
-            text-align: center;
-            line-height: 1.25;
-            overflow: hidden;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-        }
-
-        .app-tile .now-playing {
-            font-size: 10px;
-            color: #667eea;
-        }
-    </style>
+    @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; scroll-behavior: auto !important; }
+    }
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>🎛️ Smart Remote</h1>
-            <p>Control your TV & AC from one place</p>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
+    <symbol id="i-input" viewBox="0 0 24 24"><path d="M3 8.5h8.5a3.5 3.5 0 0 1 0 7H3z"/><path d="M15 10h5.5M15 14h5.5"/><path d="M7 15.5V18"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
+    <symbol id="i-dpad" viewBox="0 0 24 24"><path d="m9.5 5 2.5-2.5L14.5 5"/><path d="m9.5 19 2.5 2.5 2.5-2.5"/><path d="M5 9.5 2.5 12 5 14.5"/><path d="M19 9.5l2.5 2.5-2.5 2.5"/><circle cx="12" cy="12" r="1.3"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 11a1.5 1.5 0 0 1 3 0v3.5a6.5 6.5 0 0 1-6.5 6.5h-.8a6 6 0 0 1-4.9-2.6L3.6 15.6a1.5 1.5 0 0 1 2.4-1.8L9 16.5"/><path d="M6.5 4.5a4.5 4.5 0 0 1 1.3-2"/><path d="M14.6 2.5a4.5 4.5 0 0 1 1.3 2"/></symbol>
+    <symbol id="i-guide" viewBox="0 0 24 24"><path d="M3 8h4.5M10.5 8H21M3 14h4.5M10.5 14H21"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="m-rew" viewBox="0 0 24 24"><path d="M11 6v12L3 12zM20 6v12l-8-6z"/></symbol>
+    <symbol id="m-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
+    <symbol id="m-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+    <symbol id="m-ff" viewBox="0 0 24 24"><path d="M13 6v12l8-6zM4 6v12l8-6z"/></symbol>
+    <symbol id="m-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+</svg>
+
+<div class="remote">
+    <header class="topbar">
+        <button class="round-btn power" onclick="togglePower()" aria-label="Power">
+            <svg class="i"><use href="#i-power"/></svg>
+        </button>
+        <button class="inputs-pill" onclick="openInputs()" aria-label="Choose input">
+            <svg class="i"><use href="#i-input"/></svg>
+            <span>Inputs</span>
+            <svg class="i"><use href="#i-chevron-down"/></svg>
+        </button>
+        <button class="round-btn" onclick="openSheet('settings')" aria-label="Settings">
+            <svg class="i"><use href="#i-gear"/></svg>
+        </button>
+    </header>
+
+    <div class="status" id="status" onclick="connectTV()">Connecting to TV…</div>
+
+    <section class="controls">
+        <div class="rocker">
+            <button data-hold="VOLUMEUP" aria-label="Volume up"><svg class="i"><use href="#i-plus"/></svg></button>
+            <div class="label">VOL</div>
+            <button data-hold="VOLUMEDOWN" aria-label="Volume down"><svg class="i"><use href="#i-minus"/></svg></button>
         </div>
-
-        <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('tv', this)">📺 TV</button>
-            <button class="tab-btn" onclick="switchTab('touchpad', this)">🖱️ Touch</button>
-            <button class="tab-btn" onclick="switchTab('apps', this)">📱 Apps</button>
-            <button class="tab-btn" onclick="switchTab('ac', this)">❄️ AC</button>
+        <div class="mid">
+            <button onclick="openSheet('numpad')" aria-label="Number pad">
+                <span class="num-label">123</span>
+                <span class="color-dots"><i style="background:var(--c-red)"></i><i style="background:var(--c-green)"></i><i style="background:var(--c-yellow)"></i><i style="background:var(--c-blue)"></i></span>
+            </button>
+            <button onclick="press('GUIDE')" aria-label="Guide">
+                <svg class="i" style="width:28px;height:22px"><use href="#i-guide"/></svg>
+                <span class="guide-label">GUIDE</span>
+            </button>
         </div>
+        <div class="rocker">
+            <button data-hold="CHANNELUP" aria-label="Channel up"><svg class="i"><use href="#i-chevron-up"/></svg></button>
+            <div class="label">CH</div>
+            <button data-hold="CHANNELDOWN" aria-label="Channel down"><svg class="i"><use href="#i-chevron-down"/></svg></button>
+        </div>
+    </section>
 
-        <div class="content">
-            <!-- TV Section -->
-            <div id="tv" class="section active">
-                <div class="status-bar" id="tv-status" onclick="checkTVConnection()" style="cursor: pointer;">Connecting to TV...</div>
+    <nav class="dots" id="dots" aria-label="Pages">
+        <button aria-label="Touchpad"><i></i></button>
+        <button aria-label="Arrow pad"><i></i></button>
+        <button aria-label="Apps"><i></i></button>
+        <button aria-label="Keyboard and playback"><i></i></button>
+    </nav>
 
-                <div class="remote-grid">
-                    <button class="btn btn-full" onclick="tvCommand('power')">Power</button>
+    <main class="pages" id="pages">
+        <!-- 1. Touchpad -->
+        <section class="page">
+            <div class="pad-card" id="padCard">
+                <div class="surface" id="surface"></div>
+                <div class="surface-hint">Drag to move · Tap to click<br>Two fingers to scroll · Two-finger tap = Back</div>
+                <button class="corner-btn tl" onclick="press('MUTE')" aria-label="Mute"><svg class="i"><use href="#i-speaker"/></svg></button>
+                <button class="corner-btn bl" onclick="goToPage(1)" aria-label="Switch to arrow pad"><svg class="i"><use href="#i-dpad"/></svg></button>
+                <div class="scroll-strip" id="scrollStrip" aria-label="Scroll"><div class="scroll-thumb" id="scrollThumb"></div></div>
+            </div>
+        </section>
+
+        <!-- 2. D-pad -->
+        <section class="page">
+            <div class="dpad-wrap">
+                <button class="corner-btn tl" onclick="press('MUTE')" aria-label="Mute"><svg class="i"><use href="#i-speaker"/></svg></button>
+                <button class="corner-btn bl" onclick="goToPage(0)" aria-label="Switch to touchpad"><svg class="i"><use href="#i-hand"/></svg></button>
+                <div class="dpad" id="dpad" role="group" aria-label="Arrow keys and OK">
+                    <span class="arrow up"></span><span class="arrow down"></span>
+                    <span class="arrow left"></span><span class="arrow right"></span>
+                    <div class="ok-ring"><div class="ok-key"></div></div>
                 </div>
+            </div>
+        </section>
 
-                <div style="text-align: center; margin-bottom: 20px; font-weight: 600; color: #666;">Navigation</div>
-                <div class="dpad">
-                    <span></span>
-                    <button class="btn dpad-btn" onclick="tvCommand('up')">▲</button>
-                    <span></span>
-                    <button class="btn dpad-btn" onclick="tvCommand('left')">◄</button>
-                    <button class="btn dpad-btn" onclick="tvCommand('enter')">OK</button>
-                    <button class="btn dpad-btn" onclick="tvCommand('right')">►</button>
-                    <span></span>
-                    <button class="btn dpad-btn" onclick="tvCommand('down')">▼</button>
-                    <span></span>
-                </div>
+        <!-- 3. Apps -->
+        <section class="page">
+            <div class="apps-head">
+                <input type="search" class="search" id="appFilter" placeholder="Search apps" oninput="renderApps()" autocomplete="off">
+                <button class="small-round" onclick="loadApps()" aria-label="Refresh apps"><svg class="i"><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="scroll-area"><div class="app-grid" id="appGrid"><div class="empty">Loading apps…</div></div></div>
+        </section>
 
-                <div style="margin-bottom: 20px;">
-                    <label style="font-weight: 600; margin-bottom: 10px; display: block;">Volume</label>
-                    <div class="volume-control">
-                        <button class="btn" onclick="tvCommand('volumeDown')" style="width: auto; padding: 10px;">−</button>
-                        <input type="range" id="volume" min="0" max="100" value="50" onchange="tvSetVolume(this.value)">
-                        <button class="btn" onclick="tvCommand('volumeUp')" style="width: auto; padding: 10px;">+</button>
+        <!-- 4. Keyboard & playback -->
+        <section class="page">
+            <div class="scroll-area">
+                <div class="card">
+                    <h3>Type on TV</h3>
+                    <div class="type-row">
+                        <input type="text" class="search" id="textInput" placeholder="Search text…" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter') sendText()">
+                        <button class="small-round" onclick="sendText()" aria-label="Send text"><svg class="i"><use href="#i-send"/></svg></button>
                     </div>
+                    <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()"><svg class="i"><use href="#i-mic"/></svg><span>Voice search</span></button>
+                    <div class="hint" id="voiceHint"></div>
                 </div>
-
-                <div style="margin-bottom: 20px;">
-                    <label style="font-weight: 600; margin-bottom: 10px; display: block;">Channel</label>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                        <button class="btn secondary" onclick="tvCommand('channelDown')">⬇️ Down</button>
-                        <button class="btn secondary" onclick="tvCommand('channelUp')">⬆️ Up</button>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <label style="font-weight: 600; margin-bottom: 10px; display: block;">Playback</label>
+                <div class="card">
+                    <h3>Playback</h3>
                     <div class="media-row">
-                        <button class="btn secondary" onclick="tvButton('REWIND')" aria-label="Rewind">⏪</button>
-                        <button class="btn secondary" onclick="tvButton('PLAY')" aria-label="Play">▶️</button>
-                        <button class="btn secondary" onclick="tvButton('PAUSE')" aria-label="Pause">⏸️</button>
-                        <button class="btn secondary" onclick="tvButton('FASTFORWARD')" aria-label="Fast forward">⏩</button>
-                        <button class="btn secondary" onclick="tvButton('MUTE')" aria-label="Mute">🔇</button>
+                        <button class="key" onclick="press('REWIND')" aria-label="Rewind"><svg><use href="#m-rew"/></svg></button>
+                        <button class="key" onclick="press('PLAY')" aria-label="Play"><svg><use href="#m-play"/></svg></button>
+                        <button class="key" onclick="press('PAUSE')" aria-label="Pause"><svg><use href="#m-pause"/></svg></button>
+                        <button class="key" onclick="press('FASTFORWARD')" aria-label="Fast forward"><svg><use href="#m-ff"/></svg></button>
+                        <button class="key" onclick="press('STOP')" aria-label="Stop"><svg><use href="#m-stop"/></svg></button>
                     </div>
                 </div>
-
-                <div class="remote-grid">
-                    <button class="btn secondary" onclick="tvCommand('menu')">Menu</button>
-                    <button class="btn secondary" onclick="tvCommand('home')">Home</button>
-                    <button class="btn secondary" onclick="tvCommand('back')">Back</button>
-                </div>
-
-                <div class="input-section">
-                    <label>Type Text</label>
-                    <input type="text" id="textInput" placeholder="Enter text..." onkeyup="sendTextCommand(event)">
-                    <button class="btn btn-full" onclick="clearText()">Clear</button>
-                </div>
-
-                <div class="input-section">
-                    <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceInput()">🎤 Voice Search</button>
-                    <div id="voiceOutput" style="font-size: 13px; color: #666; margin-top: 8px;"></div>
-                </div>
-
-                <div style="margin-top: 20px;">
-                    <label style="font-weight: 600; margin-bottom: 10px; display: block;">Quick Apps</label>
-                    <div class="app-grid">
-                        <button class="app-btn" onclick="tvLaunchApp('netflix')">Netflix</button>
-                        <button class="app-btn" onclick="tvLaunchApp('youtube')">YouTube</button>
-                        <button class="app-btn" onclick="tvLaunchApp('hotstar')">Hotstar</button>
-                        <button class="app-btn" onclick="tvLaunchApp('primevideo')">Prime Video</button>
+                <div class="card">
+                    <h3>More</h3>
+                    <div class="key-row3">
+                        <button class="key" onclick="press('MENU')">TV Settings</button>
+                        <button class="key" onclick="press('INFO')">Info</button>
+                        <button class="key" onclick="press('EXIT')">Exit</button>
                     </div>
                 </div>
             </div>
+        </section>
+    </main>
 
-            <!-- Touchpad Section -->
-            <div id="touchpad" class="section">
-                <div class="touchpad" id="touchpad-area">
-                    <div class="touchpad-hint">
-                        Drag to move the pointer<br>
-                        Tap to click · Two-finger drag to scroll<br>
-                        Two-finger tap to go back
-                    </div>
-                </div>
-                <div class="remote-grid" style="margin-top: 12px;">
-                    <button class="btn" onclick="mouseClick()">Click</button>
-                    <button class="btn secondary" onclick="tvCommand('back')">Back</button>
-                    <button class="btn secondary" onclick="tvCommand('home')">Home</button>
-                </div>
-                <div class="volume-control">
-                    <label for="sensitivity" style="font-size: 13px; font-weight: 600; white-space: nowrap;">Pointer speed</label>
-                    <input type="range" id="sensitivity" min="0.5" max="4" step="0.25" value="1.5" oninput="setSensitivity(this.value)">
-                </div>
-                <div class="volume-control">
-                    <button class="btn" onclick="tvCommand('volumeDown')" style="flex: 1;">🔉 Vol −</button>
-                    <button class="btn secondary" onclick="tvButton('MUTE')" style="flex: 1;">🔇 Mute</button>
-                    <button class="btn" onclick="tvCommand('volumeUp')" style="flex: 1;">🔊 Vol +</button>
-                </div>
-            </div>
+    <footer class="bottombar">
+        <button onclick="press('BACK')" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+        <button onclick="press('HOME')" aria-label="Home"><svg class="i"><use href="#i-home"/></svg></button>
+    </footer>
+</div>
 
-            <!-- Apps Section -->
-            <div id="apps" class="section">
-                <div class="status-bar" id="apps-status">Installed apps on your TV</div>
-                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                    <input type="search" id="app-filter" class="app-search" placeholder="Search apps…" oninput="renderApps()">
-                    <button class="btn secondary" onclick="loadApps()" aria-label="Refresh app list">🔄</button>
-                </div>
-                <div class="installed-apps" id="installed-apps"></div>
-            </div>
+<div class="scrim" id="scrim" onclick="closeSheets()"></div>
 
-            <!-- AC Section -->
-            <div id="ac" class="section">
-                <div class="status-bar" id="ac-status">AC Control Ready</div>
-
-                <div class="login-section" id="loginSection">
-                    <p>🔐 Login with your HaiSmart account to control the AC</p>
-                    <input type="text" id="ac-email" placeholder="HaiSmart Email/Phone">
-                    <input type="password" id="ac-password" placeholder="Password">
-                    <button class="btn btn-full" onclick="loginHaiSmart()">Login to HaiSmart</button>
-                </div>
-
-                <div style="display: none;" id="acControls">
-                    <div class="ac-section">
-                        <label>Power</label>
-                        <button class="btn btn-full" id="ac-power" onclick="toggleACPower()">Turn On</button>
-                    </div>
-
-                    <div class="ac-section">
-                        <label>Temperature</label>
-                        <div class="temp-display" id="temp-display">24°C</div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-                            <button class="btn secondary" onclick="decreaseTemp()">❄️ Decrease</button>
-                            <button class="btn secondary" onclick="increaseTemp()">🔥 Increase</button>
-                        </div>
-                        <input type="number" id="ac-temp" min="16" max="32" value="24" onchange="setACTemp(this.value)">
-                    </div>
-
-                    <div class="ac-section">
-                        <label>Mode</label>
-                        <select id="ac-mode" onchange="setACMode(this.value)">
-                            <option value="cool">Cool</option>
-                            <option value="heat">Heat</option>
-                            <option value="auto">Auto</option>
-                            <option value="dry">Dry</option>
-                            <option value="fan">Fan Only</option>
-                        </select>
-                    </div>
-
-                    <div class="ac-section">
-                        <label>Fan Speed</label>
-                        <select id="ac-fan" onchange="setACFanSpeed(this.value)">
-                            <option value="auto">Auto</option>
-                            <option value="low">Low</option>
-                            <option value="medium">Medium</option>
-                            <option value="high">High</option>
-                        </select>
-                    </div>
-
-                    <div class="ac-section">
-                        <label>
-                            <input type="checkbox" id="ac-sleep" onchange="toggleACFeature('sleep')"> Sleep Mode
-                        </label>
-                        <label style="margin-top: 10px;">
-                            <input type="checkbox" id="ac-eco" onchange="toggleACFeature('eco')"> Eco Mode
-                        </label>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!-- Number pad -->
+<div class="sheet" id="sheet-numpad" role="dialog" aria-label="Number pad">
+    <span class="handle"></span>
+    <div class="numpad">
+        <button onclick="press('1')">1</button><button onclick="press('2')">2</button><button onclick="press('3')">3</button>
+        <button onclick="press('4')">4</button><button onclick="press('5')">5</button><button onclick="press('6')">6</button>
+        <button onclick="press('7')">7</button><button onclick="press('8')">8</button><button onclick="press('9')">9</button>
+        <button onclick="press('DASH')" aria-label="Dash">-</button><button onclick="press('0')">0</button>
+        <button onclick="document.getElementById('extraKeys').classList.toggle('open')" aria-label="More keys">•••</button>
     </div>
+    <div class="extra-keys" id="extraKeys">
+        <button class="key" onclick="press('LIST')">List</button>
+        <button class="key" onclick="press('INFO')">Info</button>
+        <button class="key" onclick="press('CC')">CC</button>
+        <button class="key" onclick="press('EXIT')">Exit</button>
+    </div>
+    <div class="color-row">
+        <button class="color-key" style="background:var(--c-red)" onclick="press('RED')" aria-label="Red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/></svg></button>
+        <button class="color-key" style="background:var(--c-green)" onclick="press('GREEN')" aria-label="Green"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="2.4"/><circle cx="16" cy="12" r="2.4"/></svg></button>
+        <button class="color-key" style="background:var(--c-yellow)" onclick="press('YELLOW')" aria-label="Yellow"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="2.4"/><circle cx="7.5" cy="15.5" r="2.4"/><circle cx="16.5" cy="15.5" r="2.4"/></svg></button>
+        <button class="color-key" style="background:var(--c-blue)" onclick="press('BLUE')" aria-label="Blue"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="2.4"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/><circle cx="16" cy="16" r="2.4"/></svg></button>
+    </div>
+</div>
 
-    <script>
-        // Use the same host the page was loaded from, so it also works from a phone (http://<mac-ip>:8080/...)
-        const API_BASE = `http://${location.hostname || 'localhost'}:8000/api`;
-        let voiceRecognition = null;
-        let isListening = false;
-        let acLoggedIn = false;
-        let lastApiError = null;
+<!-- Inputs -->
+<div class="sheet" id="sheet-inputs" role="dialog" aria-label="Inputs">
+    <span class="handle"></span>
+    <h2>Inputs</h2>
+    <div class="list" id="inputList"><div class="empty">Loading…</div></div>
+</div>
 
-        window.addEventListener('load', () => {
-            initVoiceRecognition();
-            initTouchpad();
-            checkTVConnection();
-            loadACSettings();
+<!-- Settings -->
+<div class="sheet" id="sheet-settings" role="dialog" aria-label="Settings">
+    <span class="handle"></span>
+    <h2>Settings</h2>
+    <div class="setting">
+        <div><span class="conn-dot" id="connDot"></span><span id="connText">Not connected</span><div class="sub" id="connSub">TV 192.168.1.106</div></div>
+        <button class="pill-btn" onclick="connectTV()">Reconnect</button>
+    </div>
+    <div class="setting">
+        <label for="speed">Pointer speed</label>
+        <input type="range" id="speed" min="0.5" max="4" step="0.25" oninput="saveSetting('speed', +this.value)">
+    </div>
+    <div class="setting">
+        <label for="scrollSpeed">Scroll speed</label>
+        <input type="range" id="scrollSpeed" min="0.25" max="3" step="0.25" oninput="saveSetting('scrollSpeed', +this.value)">
+    </div>
+    <div class="setting">
+        <div><label for="natural">Natural scrolling</label><div class="sub">Content follows your finger</div></div>
+        <label class="switch"><input type="checkbox" id="natural" onchange="saveSetting('natural', this.checked)"><span></span></label>
+    </div>
+    <div class="setting">
+        <div><label for="haptics">Vibration</label><div class="sub">Android only</div></div>
+        <label class="switch"><input type="checkbox" id="haptics" onchange="saveSetting('haptics', this.checked)"><span></span></label>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+    const HOST = location.hostname || 'localhost';
+    const API = `http://${HOST}:8000/api`;
+    let lastError = null;
+
+    // ---------------- Settings ----------------
+    const settings = { speed: 1.5, scrollSpeed: 1, natural: true, haptics: true, page: 0 };
+    try { Object.assign(settings, JSON.parse(localStorage.getItem('remoteSettings') || '{}')); } catch (e) {}
+    function saveSetting(key, value) {
+        settings[key] = value;
+        try { localStorage.setItem('remoteSettings', JSON.stringify(settings)); } catch (e) {}
+    }
+
+    // ---------------- Helpers ----------------
+    async function api(endpoint, method = 'GET', data = null) {
+        try {
+            const opts = { method, headers: { 'Content-Type': 'application/json' } };
+            if (data && method !== 'GET') opts.body = JSON.stringify(data);
+            const res = await fetch(API + endpoint, opts);
+            const body = await res.json();
+            if (!res.ok) throw new Error(body.message || `Error ${res.status}`);
+            return body;
+        } catch (err) {
+            lastError = err.message === 'Failed to fetch' ? 'Backend not reachable on port 8000' : err.message;
+            console.error('API', endpoint, lastError);
+            return null;
+        }
+    }
+
+    function haptic(ms = 8) { if (settings.haptics) navigator.vibrate?.(ms); }
+
+    let toastTimer;
+    function toast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function setStatus(text, isError = false) {
+        const s = document.getElementById('status');
+        if (!text) { s.hidden = true; return; }
+        s.hidden = false;
+        s.textContent = text;
+        s.classList.toggle('error', isError);
+    }
+
+    function setConnected(on, sub) {
+        document.getElementById('connDot').classList.toggle('on', on);
+        document.getElementById('connText').textContent = on ? 'Connected' : 'Not connected';
+        document.getElementById('connSub').textContent = sub || 'TV 192.168.1.106';
+    }
+
+    // ---------------- Low-latency socket ----------------
+    let ws = null, wsReady = false, wsRetry = null;
+    function openSocket() {
+        clearTimeout(wsRetry);
+        try { ws = new WebSocket(`ws://${HOST}:8000/api/tv/ws`); } catch (e) { return; }
+        ws.onopen = () => { wsReady = true; };
+        ws.onclose = () => { wsReady = false; wsRetry = setTimeout(openSocket, 1500); };
+        ws.onerror = () => {};
+        ws.onmessage = e => {
+            if (typeof e.data === 'string' && e.data.startsWith('e ')) setStatus('⚠️ ' + e.data.slice(2) + ' · tap to reconnect', true);
+        };
+    }
+    function wsSend(msg) {
+        if (wsReady && ws.readyState === WebSocket.OPEN) { ws.send(msg); return true; }
+        return false;
+    }
+
+    // ---------------- TV connection ----------------
+    async function connectTV() {
+        setStatus('Connecting to TV… (press "Allow" on the TV if it asks)');
+        const r = await api('/tv/connect');
+        if (r && r.status === 'connected') {
+            setStatus(null);
+            setConnected(true);
+            if (!ws || ws.readyState > 1) openSocket();
+        } else {
+            setStatus('❌ ' + (lastError || 'Could not connect') + ' · tap to retry', true);
+            setConnected(false, lastError);
+        }
+    }
+
+    async function press(name) {
+        haptic();
+        if (!wsSend('b ' + name)) {
+            const r = await api('/tv/button', 'POST', { name });
+            if (!r) toast(lastError || 'Command failed');
+        }
+    }
+
+    async function togglePower() {
+        haptic(15);
+        const r = await api('/tv/power', 'POST');
+        if (!r) return toast(lastError || 'Power command failed');
+        toast(r.power ? 'Wake signal sent' : 'Turning TV off');
+        if (r.power) setTimeout(connectTV, 8000);
+    }
+
+    // Press-and-hold repeat for volume / channel rockers
+    function bindHold(el, fire) {
+        let delay, repeat;
+        const stop = () => { clearTimeout(delay); clearInterval(repeat); el.classList.remove('held'); };
+        el.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            el.classList.add('held');
+            fire();
+            delay = setTimeout(() => { repeat = setInterval(fire, 130); }, 420);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, stop));
+        el.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    // ---------------- Pages ----------------
+    const pagesEl = document.getElementById('pages');
+    const dotEls = [...document.querySelectorAll('#dots button')];
+    let currentPage = -1;
+
+    function goToPage(i, smooth = true) {
+        pagesEl.scrollTo({ left: i * pagesEl.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+    }
+    function onPageChange() {
+        const i = Math.round(pagesEl.scrollLeft / pagesEl.clientWidth);
+        if (i === currentPage) return;
+        currentPage = i;
+        dotEls.forEach((d, n) => d.classList.toggle('active', n === i));
+        saveSetting('page', i);
+        if (i === 2 && !appsLoaded) loadApps();
+    }
+    dotEls.forEach((d, n) => d.addEventListener('click', () => goToPage(n)));
+    pagesEl.addEventListener('scroll', onPageChange, { passive: true });
+
+    // ---------------- Touchpad ----------------
+    const move = { dx: 0, dy: 0, sx: 0, sy: 0 };
+    let frameQueued = false, httpBusy = false;
+
+    function queueFlush() {
+        if (!frameQueued) { frameQueued = true; requestAnimationFrame(flushPointer); }
+    }
+
+    // Sends accumulated movement once per animation frame over the WebSocket.
+    function flushPointer() {
+        frameQueued = false;
+        const dx = Math.trunc(move.dx), dy = Math.trunc(move.dy);
+        const sx = Math.trunc(move.sx), sy = Math.trunc(move.sy);
+        if (!dx && !dy && !sx && !sy) return;
+
+        if (wsReady && ws.readyState === WebSocket.OPEN) {
+            if (ws.bufferedAmount > 4096) { queueFlush(); return; } // network is behind; keep accumulating
+            if (dx || dy) { ws.send(`m ${dx} ${dy}`); move.dx -= dx; move.dy -= dy; }
+            if (sx || sy) { ws.send(`s ${sx} ${sy}`); move.sx -= sx; move.sy -= sy; }
+        } else if (!httpBusy) {
+            // Fallback: HTTP, one request in flight at a time
+            httpBusy = true;
+            move.dx -= dx; move.dy -= dy; move.sx -= sx; move.sy -= sy;
+            const jobs = [];
+            if (dx || dy) jobs.push(api('/tv/mouse/move', 'POST', { dx, dy }));
+            if (sx || sy) jobs.push(api('/tv/mouse/scroll', 'POST', { dx: sx, dy: sy }));
+            Promise.all(jobs).finally(() => { httpBusy = false; queueFlush(); });
+        }
+    }
+
+    function addScroll(fingerDx, fingerDy) {
+        const k = 0.5 * settings.scrollSpeed * (settings.natural ? -1 : 1);
+        move.sx += fingerDx * k;
+        move.sy += fingerDy * k;
+        queueFlush();
+    }
+
+    function click() {
+        haptic();
+        flushPointer(); // land pending movement first; the socket keeps order
+        if (!wsSend('c')) api('/tv/mouse/click', 'POST');
+    }
+
+    (function initTouchpad() {
+        const surface = document.getElementById('surface');
+        const card = document.getElementById('padCard');
+        const pointers = new Map();
+        let gesture = null;
+
+        const dotAt = (p, x, y) => {
+            const r = surface.getBoundingClientRect();
+            p.dot.style.left = (x - r.left) + 'px';
+            p.dot.style.top = (y - r.top) + 'px';
+        };
+
+        surface.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            surface.setPointerCapture(e.pointerId);
+            const p = { x: e.clientX, y: e.clientY, dot: document.createElement('div') };
+            p.dot.className = 'touch-dot';
+            surface.appendChild(p.dot);
+            dotAt(p, e.clientX, e.clientY);
+            pointers.set(e.pointerId, p);
+            card.classList.add('used');
+            if (pointers.size === 1) gesture = { t: Date.now(), x: e.clientX, y: e.clientY, moved: false, fingers: 1 };
+            else if (gesture) gesture.fingers = Math.max(gesture.fingers, pointers.size);
         });
 
-        async function apiCall(endpoint, method = 'GET', data = null) {
-            try {
-                const options = {
-                    method: method,
-                    headers: { 'Content-Type': 'application/json' }
-                };
-                if (data && method !== 'GET') {
-                    options.body = JSON.stringify(data);
-                }
-                const response = await fetch(`${API_BASE}${endpoint}`, options);
-                const result = await response.json();
-                if (!response.ok) {
-                    throw new Error(result.message || 'API Error');
-                }
-                return result;
-            } catch (error) {
-                console.error('API Error:', error);
-                lastApiError = error.message;
-                if (endpoint.startsWith('/tv/') && endpoint !== '/tv/connect') {
-                    const status = document.getElementById('tv-status');
-                    status.textContent = '❌ ' + error.message;
-                    status.className = 'status-bar error';
-                }
-                return null;
-            }
-        }
+        surface.addEventListener('pointermove', e => {
+            const p = pointers.get(e.pointerId);
+            if (!p) return;
+            const dx = e.clientX - p.x, dy = e.clientY - p.y;
+            p.x = e.clientX; p.y = e.clientY;
+            dotAt(p, e.clientX, e.clientY);
+            if (gesture && !gesture.moved && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 8) gesture.moved = true;
 
-        function switchTab(tab, btn) {
-            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(tab).classList.add('active');
-            btn.classList.add('active');
-            if (tab === 'apps' && !appsLoaded) loadApps();
-        }
-
-        async function tvButton(name) {
-            await apiCall('/tv/button', 'POST', { name });
-        }
-
-        // ---------------- Touchpad ----------------
-        let sensitivity = 1.5;
-        try { sensitivity = parseFloat(localStorage.getItem('pointerSpeed')) || 1.5; } catch (e) {}
-        const pending = { dx: 0, dy: 0, sx: 0, sy: 0 };
-        let mouseSending = false;
-
-        function setSensitivity(v) {
-            sensitivity = parseFloat(v);
-            try { localStorage.setItem('pointerSpeed', v); } catch (e) {}
-        }
-
-        // Sends accumulated movement; one request in flight at a time, so it
-        // naturally runs as fast as the network allows without piling up requests.
-        async function flushMouse() {
-            if (mouseSending) return;
-            mouseSending = true;
-            try {
-                while (true) {
-                    const dx = Math.trunc(pending.dx), dy = Math.trunc(pending.dy);
-                    const sx = Math.trunc(pending.sx), sy = Math.trunc(pending.sy);
-                    if (!dx && !dy && !sx && !sy) break;
-                    pending.dx -= dx; pending.dy -= dy; pending.sx -= sx; pending.sy -= sy;
-                    if (dx || dy) await apiCall('/tv/mouse/move', 'POST', { dx, dy });
-                    if (sx || sy) await apiCall('/tv/mouse/scroll', 'POST', { dx: sx, dy: sy });
-                }
-            } finally {
-                mouseSending = false;
-            }
-        }
-
-        async function mouseClick() {
-            navigator.vibrate?.(10);
-            while (mouseSending) await new Promise(r => setTimeout(r, 10)); // let pending moves land first
-            await apiCall('/tv/mouse/click', 'POST');
-        }
-
-        function initTouchpad() {
-            const pad = document.getElementById('touchpad-area');
-            const pointers = new Map();
-            let gesture = null;
-
-            const showDot = (id, x, y) => {
-                const rect = pad.getBoundingClientRect();
-                let dot = pointers.get(id)?.dot;
-                if (!dot) { dot = document.createElement('div'); dot.className = 'touch-dot'; pad.appendChild(dot); }
-                dot.style.left = (x - rect.left) + 'px';
-                dot.style.top = (y - rect.top) + 'px';
-                return dot;
-            };
-
-            pad.addEventListener('pointerdown', e => {
-                e.preventDefault();
-                pad.setPointerCapture(e.pointerId);
-                pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, dot: showDot(e.pointerId, e.clientX, e.clientY) });
-                pad.classList.add('active');
-                if (pointers.size === 1) {
-                    gesture = { start: Date.now(), x: e.clientX, y: e.clientY, moved: false, fingers: 1 };
-                } else if (gesture) {
-                    gesture.fingers = Math.max(gesture.fingers, pointers.size);
-                }
-            });
-
-            pad.addEventListener('pointermove', e => {
-                const p = pointers.get(e.pointerId);
-                if (!p) return;
-                const dx = e.clientX - p.x, dy = e.clientY - p.y;
-                p.x = e.clientX; p.y = e.clientY;
-                showDot(e.pointerId, e.clientX, e.clientY);
-                if (gesture && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 8) gesture.moved = true;
-
-                if (pointers.size >= 2) {
-                    // Two fingers: scroll (natural direction, like a phone)
-                    pending.sx -= dx / pointers.size * 0.5;
-                    pending.sy -= dy / pointers.size * 0.5;
-                } else {
-                    // One finger: move pointer, faster swipes travel further
-                    const accel = 1 + Math.min(Math.hypot(dx, dy) / 12, 2);
-                    pending.dx += dx * sensitivity * accel;
-                    pending.dy += dy * sensitivity * accel;
-                }
-                flushMouse();
-            });
-
-            const end = e => {
-                const p = pointers.get(e.pointerId);
-                if (!p) return;
-                p.dot.remove();
-                pointers.delete(e.pointerId);
-                if (pointers.size > 0 || !gesture) return;
-                pad.classList.remove('active');
-                const isTap = !gesture.moved && Date.now() - gesture.start < 300 && e.type === 'pointerup';
-                if (isTap) {
-                    if (gesture.fingers >= 2) { navigator.vibrate?.(10); tvCommand('back'); }
-                    else mouseClick();
-                }
-                gesture = null;
-            };
-            pad.addEventListener('pointerup', end);
-            pad.addEventListener('pointercancel', end);
-            pad.addEventListener('contextmenu', e => e.preventDefault());
-
-            document.getElementById('sensitivity').value = sensitivity;
-        }
-
-        // ---------------- Installed apps ----------------
-        let appsLoaded = false;
-        let installedApps = [];
-        let foregroundApp = null;
-
-        async function loadApps() {
-            const grid = document.getElementById('installed-apps');
-            const status = document.getElementById('apps-status');
-            status.textContent = '🔄 Loading apps from TV…';
-            status.className = 'status-bar';
-            const result = await apiCall('/tv/apps');
-            if (!result) {
-                status.textContent = '❌ Could not load apps: ' + (lastApiError || 'unknown error');
-                status.className = 'status-bar error';
-                grid.innerHTML = '';
-                return;
-            }
-            installedApps = result.apps;
-            foregroundApp = result.foreground;
-            appsLoaded = true;
-            status.textContent = `✅ ${installedApps.length} apps installed · tap one to open it`;
-            status.className = 'status-bar connected';
-            renderApps();
-        }
-
-        function renderApps() {
-            const grid = document.getElementById('installed-apps');
-            const q = document.getElementById('app-filter').value.trim().toLowerCase();
-            grid.innerHTML = '';
-            const apps = installedApps.filter(a => a.title.toLowerCase().includes(q) || a.id.toLowerCase().includes(q));
-            if (appsLoaded && apps.length === 0) {
-                grid.textContent = 'No apps match your search.';
-                return;
-            }
-            for (const app of apps) {
-                const tile = document.createElement('button');
-                tile.className = 'app-tile' + (app.id === foregroundApp ? ' running' : '');
-                tile.title = app.id;
-                tile.onclick = () => launchInstalledApp(app);
-
-                const img = document.createElement('img');
-                img.loading = 'lazy';
-                img.alt = '';
-                img.src = `${API_BASE}/tv/icon/${encodeURIComponent(app.id)}`;
-                if (app.bgColor) img.style.background = app.bgColor;
-                img.onerror = () => {
-                    const fb = document.createElement('div');
-                    fb.className = 'app-fallback';
-                    fb.textContent = app.title.charAt(0).toUpperCase();
-                    img.replaceWith(fb);
-                };
-
-                const label = document.createElement('span');
-                label.textContent = app.title;
-                tile.append(img, label);
-
-                if (app.id === foregroundApp) {
-                    const now = document.createElement('div');
-                    now.className = 'now-playing';
-                    now.textContent = '● On screen';
-                    tile.append(now);
-                }
-                grid.append(tile);
-            }
-        }
-
-        async function launchInstalledApp(app) {
-            const status = document.getElementById('apps-status');
-            status.textContent = `🔄 Opening ${app.title}…`;
-            status.className = 'status-bar';
-            const result = await apiCall('/tv/app/launch', 'POST', { id: app.id });
-            if (result) {
-                foregroundApp = app.id;
-                status.textContent = `✅ Opened ${app.title}`;
-                status.className = 'status-bar connected';
-                renderApps();
+            if (pointers.size >= 2) {
+                addScroll(dx / pointers.size, dy / pointers.size);
             } else {
-                status.textContent = `❌ Could not open ${app.title}: ${lastApiError || 'unknown error'}`;
-                status.className = 'status-bar error';
+                const accel = 1 + Math.min(Math.hypot(dx, dy) / 14, 2); // quick flicks travel further
+                move.dx += dx * settings.speed * accel;
+                move.dy += dy * settings.speed * accel;
+                queueFlush();
             }
-        }
+        });
 
-        async function checkTVConnection() {
-            const status = document.getElementById('tv-status');
-            status.textContent = '🔄 Connecting to TV… (press "Allow" on the TV if it asks)';
-            status.className = 'status-bar';
-            try {
-                const result = await apiCall('/tv/connect', 'GET');
-                if (result && result.status === 'connected') {
-                    status.textContent = '✅ Connected to TV';
-                    status.className = 'status-bar connected';
-                } else {
-                    status.textContent = '❌ Failed to connect to TV: ' + (lastApiError || 'unknown error') + ' (tap to retry)';
-                    status.className = 'status-bar error';
-                }
-            } catch (error) {
-                status.textContent = '❌ Backend not running - Start the server first';
-                status.classList.add('error');
-            }
-        }
+        const end = e => {
+            const p = pointers.get(e.pointerId);
+            if (!p) return;
+            p.dot.remove();
+            pointers.delete(e.pointerId);
+            if (pointers.size || !gesture) return;
+            const tap = e.type === 'pointerup' && !gesture.moved && Date.now() - gesture.t < 280;
+            if (tap) gesture.fingers >= 2 ? press('BACK') : click();
+            gesture = null;
+        };
+        surface.addEventListener('pointerup', end);
+        surface.addEventListener('pointercancel', end);
+        surface.addEventListener('contextmenu', e => e.preventDefault());
 
-        async function tvCommand(command) {
-            const endpoints = {
-                'power': { url: '/tv/power', method: 'POST' },
-                'volumeUp': { url: '/tv/volume/up', method: 'POST' },
-                'volumeDown': { url: '/tv/volume/down', method: 'POST' },
-                'channelUp': { url: '/tv/channel/up', method: 'POST' },
-                'channelDown': { url: '/tv/channel/down', method: 'POST' },
-                'up': { url: '/tv/navigate', method: 'POST', data: { direction: 'up' } },
-                'down': { url: '/tv/navigate', method: 'POST', data: { direction: 'down' } },
-                'left': { url: '/tv/navigate', method: 'POST', data: { direction: 'left' } },
-                'right': { url: '/tv/navigate', method: 'POST', data: { direction: 'right' } },
-                'enter': { url: '/tv/enter', method: 'POST' },
-                'home': { url: '/tv/home', method: 'POST' },
-                'menu': { url: '/tv/menu', method: 'POST' },
-                'back': { url: '/tv/back', method: 'POST' }
+        // Scroll strip on the right edge
+        const strip = document.getElementById('scrollStrip');
+        const thumb = document.getElementById('scrollThumb');
+        let stripY = null, offset = 0;
+        strip.addEventListener('pointerdown', e => { e.preventDefault(); strip.setPointerCapture(e.pointerId); stripY = e.clientY; offset = 0; haptic(); });
+        strip.addEventListener('pointermove', e => {
+            if (stripY === null) return;
+            const dy = e.clientY - stripY;
+            stripY = e.clientY;
+            offset = Math.max(-strip.clientHeight * 0.3, Math.min(strip.clientHeight * 0.3, offset + dy));
+            thumb.style.transform = `translateY(calc(-50% + ${offset}px))`;
+            addScroll(0, dy * 1.5);
+        });
+        const stripEnd = () => { stripY = null; thumb.style.transition = 'transform .2s'; thumb.style.transform = 'translateY(-50%)'; setTimeout(() => thumb.style.transition = '', 200); };
+        strip.addEventListener('pointerup', stripEnd);
+        strip.addEventListener('pointercancel', stripEnd);
+    })();
+
+    // ---------------- D-pad ----------------
+    (function initDpad() {
+        const pad = document.getElementById('dpad');
+        const keys = { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', ok: 'ENTER' };
+        let delay, repeat;
+
+        const zone = e => {
+            const r = pad.getBoundingClientRect();
+            const x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
+            if (Math.hypot(x, y) < r.width * 0.18) return 'ok';
+            return Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
+        };
+        const stop = () => { clearTimeout(delay); clearInterval(repeat); delete pad.dataset.pressed; };
+
+        pad.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            const z = zone(e);
+            pad.dataset.pressed = z;
+            press(keys[z]);
+            if (z !== 'ok') delay = setTimeout(() => { repeat = setInterval(() => press(keys[z]), 140); }, 450);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => pad.addEventListener(ev, stop));
+        pad.addEventListener('contextmenu', e => e.preventDefault());
+    })();
+
+    // ---------------- Apps ----------------
+    let appsLoaded = false, apps = [], foreground = null;
+
+    async function loadApps() {
+        const grid = document.getElementById('appGrid');
+        grid.innerHTML = '<div class="empty">Loading apps…</div>';
+        const r = await api('/tv/apps');
+        if (!r) { grid.innerHTML = ''; const d = document.createElement('div'); d.className = 'empty'; d.textContent = '❌ ' + lastError; grid.append(d); return; }
+        apps = r.apps; foreground = r.foreground; appsLoaded = true;
+        renderApps();
+    }
+
+    function iconImg(id, cls, fallbackText, bg) {
+        const img = document.createElement('img');
+        img.className = cls; img.alt = ''; img.loading = 'lazy';
+        img.src = `${API}/tv/icon/${encodeURIComponent(id)}`;
+        if (bg) img.style.background = bg;
+        img.onerror = () => {
+            const d = document.createElement('div');
+            d.className = cls; d.textContent = (fallbackText || '?').charAt(0).toUpperCase();
+            img.replaceWith(d);
+        };
+        return img;
+    }
+
+    function renderApps() {
+        const grid = document.getElementById('appGrid');
+        const q = document.getElementById('appFilter').value.trim().toLowerCase();
+        const list = apps.filter(a => a.title.toLowerCase().includes(q));
+        grid.innerHTML = '';
+        if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.style.gridColumn = '1 / -1'; d.textContent = 'No apps match.'; grid.append(d); return; }
+        for (const a of list) {
+            const tile = document.createElement('button');
+            tile.className = 'app-tile' + (a.id === foreground ? ' running' : '');
+            tile.onclick = () => launchApp(a);
+            const label = document.createElement('span');
+            label.textContent = a.title;
+            tile.append(iconImg(a.id, 'app-icon', a.title, a.bgColor), label);
+            grid.append(tile);
+        }
+    }
+
+    async function launchApp(a) {
+        haptic();
+        const r = await api('/tv/app/launch', 'POST', { id: a.id });
+        if (r) { foreground = a.id; renderApps(); toast('Opening ' + a.title); }
+        else toast(lastError || 'Could not open ' + a.title);
+    }
+
+    // ---------------- Inputs ----------------
+    async function openInputs() {
+        openSheet('inputs');
+        const list = document.getElementById('inputList');
+        list.innerHTML = '<div class="empty">Loading…</div>';
+        const r = await api('/tv/inputs');
+        list.innerHTML = '';
+        if (!r) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '❌ ' + lastError; list.append(d); return; }
+        for (const inp of r.inputs) {
+            const b = document.createElement('button');
+            b.className = 'list-item' + (inp.appId && inp.appId === r.foreground ? ' current' : '');
+            const text = document.createElement('div');
+            text.className = 'grow';
+            text.textContent = inp.label;
+            b.append(iconImg(inp.id, 'ph', inp.label), text);
+            if (inp.connected) { const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = 'Connected'; b.append(badge); }
+            b.onclick = async () => {
+                haptic();
+                const ok = await api('/tv/input', 'POST', { id: inp.id });
+                toast(ok ? 'Switched to ' + inp.label : (lastError || 'Could not switch input'));
+                if (ok) closeSheets();
             };
-            const config = endpoints[command];
-            if (config) {
-                await apiCall(config.url, config.method, config.data);
-            }
+            list.append(b);
         }
+    }
 
-        async function tvSetVolume(value) {
-            await apiCall('/tv/volume', 'POST', { volume: parseInt(value) });
-        }
+    // ---------------- Sheets ----------------
+    function openSheet(name) {
+        closeSheets();
+        document.getElementById('sheet-' + name).classList.add('open');
+        document.getElementById('scrim').classList.add('open');
+    }
+    function closeSheets() {
+        document.querySelectorAll('.sheet.open').forEach(s => s.classList.remove('open'));
+        document.getElementById('scrim').classList.remove('open');
+    }
+    // Drag the handle down to close
+    document.querySelectorAll('.sheet .handle').forEach(h => {
+        let y0 = null;
+        h.addEventListener('pointerdown', e => { y0 = e.clientY; h.setPointerCapture(e.pointerId); });
+        h.addEventListener('pointermove', e => {
+            if (y0 === null) return;
+            const d = Math.max(0, e.clientY - y0);
+            h.parentElement.style.transition = 'none';
+            h.parentElement.style.transform = `translateY(${d}px)`;
+        });
+        h.addEventListener('pointerup', e => {
+            const sheet = h.parentElement;
+            sheet.style.transition = ''; sheet.style.transform = '';
+            if (y0 !== null && e.clientY - y0 > 70) closeSheets();
+            y0 = null;
+        });
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 
-        async function sendTextCommand(event) {
-            if (event.key === 'Enter') {
-                const text = document.getElementById('textInput').value;
-                await apiCall('/tv/text', 'POST', { text: text });
-            }
-        }
+    // ---------------- Keyboard & voice ----------------
+    async function sendText() {
+        const input = document.getElementById('textInput');
+        if (!input.value) return;
+        const r = await api('/tv/text', 'POST', { text: input.value });
+        toast(r ? 'Sent to TV' : (lastError || 'Could not send text'));
+        if (r) input.value = '';
+    }
 
-        function clearText() {
-            document.getElementById('textInput').value = '';
-        }
+    let recognition = null, listening = false;
+    (function initVoice() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return;
+        recognition = new SR();
+        recognition.lang = navigator.language || 'en-US';
+        recognition.interimResults = false;
+        recognition.onresult = async e => {
+            const text = Array.from(e.results).map(r => r[0].transcript).join('');
+            document.getElementById('voiceHint').textContent = 'Heard: ' + text;
+            await api('/tv/text', 'POST', { text });
+        };
+        recognition.onerror = e => {
+            document.getElementById('voiceHint').textContent = e.error === 'not-allowed'
+                ? 'Microphone blocked. Voice needs HTTPS or localhost.' : 'Voice error: ' + e.error;
+        };
+        recognition.onend = () => { listening = false; document.getElementById('voiceBtn').classList.remove('listening'); };
+    })();
 
-        function initVoiceRecognition() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (SpeechRecognition) {
-                voiceRecognition = new SpeechRecognition();
-                voiceRecognition.continuous = false;
-                voiceRecognition.interimResults = false;
-                voiceRecognition.lang = 'en-US';
+    function toggleVoice() {
+        const hint = document.getElementById('voiceHint');
+        if (!recognition) { hint.textContent = 'Voice input is not supported in this browser.'; return; }
+        if (listening) { recognition.stop(); return; }
+        try {
+            recognition.start();
+            listening = true;
+            document.getElementById('voiceBtn').classList.add('listening');
+            hint.textContent = 'Listening…';
+        } catch (e) { hint.textContent = 'Could not start voice input.'; }
+    }
 
-                voiceRecognition.onresult = async (event) => {
-                    let transcript = '';
-                    for (let i = event.resultIndex; i < event.results.length; i++) {
-                        transcript += event.results[i][0].transcript;
-                    }
-                    document.getElementById('textInput').value = transcript;
-                    document.getElementById('voiceOutput').textContent = '✓ Heard: ' + transcript;
-                    await apiCall('/tv/text', 'POST', { text: transcript });
-                };
+    // ---------------- Start ----------------
+    document.querySelectorAll('[data-hold]').forEach(el => bindHold(el, () => press(el.dataset.hold)));
+    document.getElementById('speed').value = settings.speed;
+    document.getElementById('scrollSpeed').value = settings.scrollSpeed;
+    document.getElementById('natural').checked = settings.natural;
+    document.getElementById('haptics').checked = settings.haptics;
 
-                voiceRecognition.onerror = (event) => {
-                    document.getElementById('voiceOutput').textContent = '✗ Error: ' + event.error;
-                };
-
-                voiceRecognition.onend = () => {
-                    isListening = false;
-                    document.getElementById('voiceBtn').classList.remove('listening');
-                };
-            }
-        }
-
-        function toggleVoiceInput() {
-            if (!voiceRecognition) {
-                document.getElementById('voiceOutput').textContent = '✗ Voice input not supported';
-                return;
-            }
-            if (isListening) {
-                voiceRecognition.stop();
-            } else {
-                voiceRecognition.start();
-                isListening = true;
-                document.getElementById('voiceBtn').classList.add('listening');
-                document.getElementById('voiceOutput').textContent = '🎤 Listening...';
-            }
-        }
-
-        async function tvLaunchApp(app) {
-            await apiCall('/tv/app/launch', 'POST', { app: app });
-        }
-
-        async function loginHaiSmart() {
-            const email = document.getElementById('ac-email').value;
-            const password = document.getElementById('ac-password').value;
-            if (!email || !password) {
-                alert('Please enter email and password');
-                return;
-            }
-            const status = document.getElementById('ac-status');
-            status.textContent = '🔄 Logging in...';
-            const result = await apiCall('/ac/login', 'POST', { email, password });
-            if (result && result.status === 'success') {
-                acLoggedIn = true;
-                status.textContent = '✅ Logged in to HaiSmart';
-                status.classList.add('connected');
-                document.getElementById('loginSection').style.display = 'none';
-                document.getElementById('acControls').style.display = 'block';
-            } else {
-                status.textContent = '❌ Login failed';
-                status.classList.add('error');
-            }
-        }
-
-        async function toggleACPower() {
-            if (!acLoggedIn) {
-                alert('Please login first');
-                return;
-            }
-            const btn = document.getElementById('ac-power');
-            const endpoint = btn.textContent.includes('Turn On') ? '/ac/power/on' : '/ac/power/off';
-            const result = await apiCall(endpoint, 'POST');
-            if (result) {
-                btn.textContent = endpoint.includes('on') ? 'Turn Off' : 'Turn On';
-            }
-        }
-
-        function increaseTemp() {
-            const temp = document.getElementById('ac-temp');
-            if (parseInt(temp.value) < 32) {
-                temp.value = parseInt(temp.value) + 1;
-                setACTemp(temp.value);
-            }
-        }
-
-        function decreaseTemp() {
-            const temp = document.getElementById('ac-temp');
-            if (parseInt(temp.value) > 16) {
-                temp.value = parseInt(temp.value) - 1;
-                setACTemp(temp.value);
-            }
-        }
-
-        async function setACTemp(value) {
-            document.getElementById('temp-display').textContent = value + '°C';
-            if (acLoggedIn) {
-                await apiCall('/ac/temperature', 'POST', { temperature: parseInt(value) });
-                localStorage.setItem('acTemp', value);
-            }
-        }
-
-        async function setACMode(mode) {
-            if (acLoggedIn) {
-                await apiCall('/ac/mode', 'POST', { mode: mode });
-                localStorage.setItem('acMode', mode);
-            }
-        }
-
-        async function setACFanSpeed(speed) {
-            if (acLoggedIn) {
-                await apiCall('/ac/fan-speed', 'POST', { speed: speed });
-                localStorage.setItem('acFanSpeed', speed);
-            }
-        }
-
-        async function toggleACFeature(feature) {
-            if (acLoggedIn) {
-                const checkbox = document.getElementById(`ac-${feature}`);
-                const enabled = checkbox.checked;
-                const endpoint = feature === 'sleep' ? '/ac/sleep-mode' : '/ac/eco-mode';
-                await apiCall(endpoint, 'POST', { enabled: enabled });
-            }
-        }
-
-        function loadACSettings() {
-            const temp = localStorage.getItem('acTemp') || 24;
-            const mode = localStorage.getItem('acMode') || 'cool';
-            const fan = localStorage.getItem('acFanSpeed') || 'auto';
-            document.getElementById('ac-temp').value = temp;
-            document.getElementById('ac-mode').value = mode;
-            document.getElementById('ac-fan').value = fan;
-            document.getElementById('temp-display').textContent = temp + '°C';
-        }
-    </script>
+    window.addEventListener('load', () => {
+        goToPage(settings.page || 0, false);
+        onPageChange();
+        openSocket();
+        connectTV();
+    });
+    window.addEventListener('resize', () => goToPage(currentPage, false));
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && (!ws || ws.readyState > 1)) openSocket();
+    });
+</script>
 </body>
 </html>

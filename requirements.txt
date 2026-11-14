@@ -3,3 +3,4 @@ Flask-CORS==4.0.0
 requests==2.31.0
 websocket-client==1.6.2
 python-dotenv==1.0.0
+flask-sock==0.7.0
