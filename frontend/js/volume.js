@@ -5,7 +5,7 @@
 // While sliding, the newest level goes out at most every 60 ms ("v N" on the socket) plus once on release.
 // Live status updates are ignored mid-drag so the number doesn't fight the finger.
 import { api } from './api.js';
-import { press } from './remote.js';
+import { MAX_HOLD_MS, press, trackHold } from './remote.js';
 import { send } from './socket.js';
 import { getStatus, onStatus, TV_OFF_MESSAGE, tvIsOff } from './status.js';
 import { $, haptic, toast } from './ui.js';
@@ -71,6 +71,7 @@ function initRocker() {
             toast(TV_OFF_MESSAGE);
             return;
         }
+        if (gesture) endGesture(); // a second touch ends the first rather than orphaning its timers
         rocker.setPointerCapture(e.pointerId);
         const button = e.target.closest('[data-vol-step]');
         button?.classList.add('pressed'); // feedback the moment the finger lands
@@ -84,15 +85,38 @@ function initRocker() {
             held: false,
             lastTick: Math.round(level / 10),
         };
+        const g = gesture;
+        g.untrack = trackHold(() => { if (gesture === g) endGesture(); }); // page hidden mid-press
         if (button) {
-            gesture.holdTimer = setTimeout(() => {
-                gesture.held = true;
-                const fire = () => press(gesture.step > 0 ? 'VOLUMEUP' : 'VOLUMEDOWN');
+            const started = Date.now();
+            g.holdTimer = setTimeout(() => {
+                if (gesture !== g) return;
+                g.held = true;
+                const fire = () => press(g.step > 0 ? 'VOLUMEUP' : 'VOLUMEDOWN');
                 fire();
-                gesture.repeat = setInterval(fire, HOLD_REPEAT);
+                g.repeat = setInterval(() => {
+                    if (gesture !== g || Date.now() - started > MAX_HOLD_MS) return endGesture();
+                    fire();
+                }, HOLD_REPEAT);
             }, HOLD_DELAY);
         }
     });
+
+    /** End the current press without sending anything (cancel, page hidden, safety limit). */
+    function endGesture() {
+        if (!gesture) return;
+        clearHold();
+        gesture.untrack?.();
+        gesture.button?.classList.remove('pressed');
+        if (scrubbing) {
+            scrubbing = false;
+            rocker.classList.remove('scrubbing');
+            level = Math.max(0, Math.min(100, Math.round(level)));
+            render();
+            sendLevel(level, true);
+        }
+        gesture = null;
+    }
 
     rocker.addEventListener('pointermove', e => {
         if (!gesture || e.pointerId !== gesture.id || gesture.held) return;
@@ -121,6 +145,7 @@ function initRocker() {
     const end = e => {
         if (!gesture || e.pointerId !== gesture.id) return;
         clearHold();
+        gesture.untrack?.();
         gesture.button?.classList.remove('pressed');
         if (scrubbing) {
             scrubbing = false;

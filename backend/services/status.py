@@ -60,7 +60,7 @@ class StatusHub:
         tv.conn.on_disconnect.append(self._on_disconnect)
         tv.on_wake.append(self._on_wake)
         tv.subscribe('audio/getVolume', self._on_volume)
-        tv.subscribe('com.webos.applicationManager/getForegroundAppInfo', self._on_app)
+        tv.subscribe(tv.FOREGROUND_URI, self._on_app, tv.FOREGROUND_PAYLOAD)
         tv.subscribe('com.webos.service.tvpower/power/getPowerState', self._on_power)
 
     # ---------- browser clients ----------
@@ -112,7 +112,7 @@ class StatusHub:
         self._update(volume=volume, muted=bool(muted) if muted is not None else None)
 
     def _on_app(self, payload):
-        app_id = payload.get('appId') or None
+        app_id = self.tv.foreground_from(payload)  # "Home screen" when Home is drawn over an app
         self._update(appId=app_id, appTitle=self.tv.app_name(app_id) if app_id else None)
 
     def _on_power(self, payload):

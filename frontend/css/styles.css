@@ -324,7 +324,7 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     aspect-ratio: 1;
     border-radius: 50%;
     background: #000;
-    touch-action: none;
+    touch-action: pan-x; /* horizontal swipes switch pages; taps and vertical moves are ours */
     user-select: none; -webkit-user-select: none;
 }
 .dpad .arrow {

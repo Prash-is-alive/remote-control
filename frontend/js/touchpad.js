@@ -8,6 +8,11 @@ import { TV_OFF_MESSAGE, tvIsOff } from './status.js';
 import { $, haptic, toast } from './ui.js';
 
 const move = { dx: 0, dy: 0, sx: 0, sy: 0 };
+// webOS hides its pointer after a few seconds without movement. A tap then would click blind,
+// wherever the hidden pointer was left (e.g. on an app tile), so the first tap after a pause only
+// shows the pointer; the next tap clicks.
+const POINTER_IDLE_MS = 5000;
+let lastPointerMove = 0;
 let frameQueued = false;
 let httpBusy = false;
 
@@ -30,14 +35,14 @@ function flush() {
 
     if (isOpen()) {
         if (bufferedAmount() > 4096) { queueFlush(); return; } // network is behind: keep accumulating
-        if (dx || dy) { send(`m ${dx} ${dy}`); move.dx -= dx; move.dy -= dy; }
+        if (dx || dy) { send(`m ${dx} ${dy}`); move.dx -= dx; move.dy -= dy; lastPointerMove = Date.now(); }
         if (sx || sy) { send(`s ${sx} ${sy}`); move.sx -= sx; move.sy -= sy; }
     } else if (!httpBusy) {
         // Fallback: HTTP, one request in flight at a time
         httpBusy = true;
         move.dx -= dx; move.dy -= dy; move.sx -= sx; move.sy -= sy;
         const jobs = [];
-        if (dx || dy) jobs.push(api('/tv/pointer/move', { method: 'POST', body: { dx, dy } }));
+        if (dx || dy) { jobs.push(api('/tv/pointer/move', { method: 'POST', body: { dx, dy } })); lastPointerMove = Date.now(); }
         if (sx || sy) jobs.push(api('/tv/pointer/scroll', { method: 'POST', body: { dx: sx, dy: sy } }));
         Promise.allSettled(jobs).finally(() => { httpBusy = false; queueFlush(); });
     }
@@ -54,6 +59,13 @@ function click() {
     haptic();
     if (tvIsOff()) {
         toast(TV_OFF_MESSAGE);
+        return;
+    }
+    if (Date.now() - lastPointerMove > POINTER_IDLE_MS) {
+        // Pointer probably hidden: wake it with a 1px nudge instead of clicking blind.
+        if (!send('m 1 0') || !send('m -1 0')) api('/tv/pointer/move', { method: 'POST', body: { dx: 1, dy: 0 } }).catch(() => {});
+        lastPointerMove = Date.now();
+        toast('Pointer shown · tap again to click');
         return;
     }
     flush(); // land pending movement first; the socket keeps order

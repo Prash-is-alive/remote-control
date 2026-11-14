@@ -206,11 +206,33 @@ class LGWebOSTV:
         # The YouTube TV app ignores a bare contentId; it plays a full /tv?v= link passed as contentTarget.
         self.launch(YOUTUBE_APP_ID, params={'contentTarget': f'https://www.youtube.com/tv?v={video_id}'})
 
+    FOREGROUND_URI = 'com.webos.applicationManager/getForegroundAppInfo'
+    FOREGROUND_PAYLOAD = {'extraInfo': True}  # list every window in front, not just the app underneath
+    HOME_APP_ID = 'com.webos.app.fullhome'
+
+    @classmethod
+    def foreground_from(cls, payload):
+        """The app actually in front, from a getForegroundAppInfo payload.
+
+        On webOS 5 the Home screen is a separate window drawn over the app that was running, so the
+        plain appId keeps naming that app (e.g. Web Browser) while Home is showing. With extraInfo
+        the TV lists every window in front; a HOME-type window means the Home screen is up.
+        """
+        windows = payload.get('foregroundAppInfo')
+        if windows is None:
+            return payload.get('appId') or None
+        for w in windows:
+            if w.get('windowType') == '_WEBOS_WINDOW_TYPE_HOME':
+                return w.get('appId') or cls.HOME_APP_ID
+        return next((w.get('appId') for w in windows if w.get('appId')), None)
+
     def foreground_app(self):
-        return self.request('com.webos.applicationManager/getForegroundAppInfo').get('appId')
+        return self.foreground_from(self.request(self.FOREGROUND_URI, self.FOREGROUND_PAYLOAD))
 
     def app_name(self, app_id):
         """Display name for an appId (app or input). Loads the lists once if needed."""
+        if app_id == self.HOME_APP_ID:
+            return 'Home screen'
         if app_id and app_id not in self._names:
             for loader in (self.list_apps, self.list_inputs):
                 try:

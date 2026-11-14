@@ -1,5 +1,7 @@
 """Remote buttons, keyboard and pointer (HTTP fallbacks; the page normally uses /api/tv/ws)."""
 
+import logging
+
 from flask import Blueprint
 from werkzeug.exceptions import BadRequest
 
@@ -29,6 +31,7 @@ def check_button(name):
 def button():
     """{"name": "MUTE"}"""
     name = check_button(body().get('name'))
+    logging.getLogger(__name__).info("remote: button %s (http)", name)
     tv.button(name)
     return ok(name=name)
 

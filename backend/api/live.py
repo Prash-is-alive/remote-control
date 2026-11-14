@@ -37,11 +37,13 @@ def handle(msg):
     elif kind == 's':
         tv.pointer_scroll(clamp(parts[1], -200, 200), clamp(parts[2], -200, 200))
     elif kind == 'c':
+        logger.info("remote: click")
         tv.pointer_click()
     elif kind == 'b':
         name = parts[1].upper() if len(parts) > 1 else ''
         if name not in ALLOWED_BUTTONS:
             return {'type': 'error', 'message': f'Unknown button: {name}'}
+        logger.info("remote: button %s", name)  # logged so unexpected presses can be traced
         tv.button(name)
     elif kind == 'v':
         tv.set_volume(clamp(parts[1], 0, 100))
