@@ -5,3 +5,5 @@ __pycache__/
 # TV pairing key (private): created on first pair
 data/*
 !data/.gitkeep
+.claude
+skills-lock.json

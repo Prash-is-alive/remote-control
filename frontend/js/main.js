@@ -36,6 +36,9 @@ const actions = {
     ...keyboardActions,
 };
 
+// iOS Safari only applies :active (our press feedback) while the page listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 document.addEventListener('click', e => {
     const el = e.target.closest('[data-press], [data-sheet], [data-page], [data-action], [data-close-sheets]');
     if (!el) return;

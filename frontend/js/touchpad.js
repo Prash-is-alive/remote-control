@@ -107,7 +107,9 @@ function initSurface() {
     const end = e => {
         const p = pointers.get(e.pointerId);
         if (!p) return;
-        p.dot.remove();
+        // Fade the finger mark out rather than snapping it away; remove once the fade ends.
+        p.dot.classList.add('lifting');
+        setTimeout(() => p.dot.remove(), 220);
         pointers.delete(e.pointerId);
         if (pointers.size || !gesture) return;
         const tap = e.type === 'pointerup' && !gesture.moved && Date.now() - gesture.t < 280;

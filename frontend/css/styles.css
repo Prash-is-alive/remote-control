@@ -20,12 +20,25 @@
     --c-green: #3d9c94;
     --c-yellow: #f0913a;
     --c-blue: #3f8fe0;
+
+    /* Motion: strong curves (the built-in ones are too weak) and a small duration scale */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* UI enter/exit, press feedback */
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* things moving on screen */
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);   /* iOS sheet curve: steep start, gentle settle */
+    --dur-press: 120ms;
+    --dur-fast: 200ms;
+    --dur-sheet: 500ms;
 }
 
 /* ==========================================================================
    Base
    ========================================================================== */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html {
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation; /* no double-tap zoom delay anywhere; pinch-zoom still works */
+}
 
 html, body {
     height: 100%;
@@ -115,6 +128,8 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     font-size: 13px; color: var(--text);
 }
 .chip:active { background: #38383b; }
+.chip { position: relative; }
+.chip::before { content: ''; position: absolute; inset: -7px -2px; } /* 44px-tall tap target */
 .chip svg.i { width: 15px; height: 15px; }
 
 .banner {
@@ -125,6 +140,8 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     background: var(--card); color: var(--muted);
 }
 .banner:disabled { cursor: default; }
+.banner { transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out); }
+@starting-style { .banner { opacity: 0; translate: 0 -4px; } }  /* fades in instead of popping */
 .banner.error { color: var(--danger); }
 .banner.error:active { background: #38383b; }
 .spinner {
@@ -179,8 +196,8 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 /* ==========================================================================
    Page dots & swipeable pages
    ========================================================================== */
-.dots { display: flex; justify-content: center; gap: 4px; flex: none; margin: -4px 0; }
-.dots button { padding: 6px; }
+.dots { display: flex; justify-content: center; gap: 0; flex: none; margin: -4px 0; }
+.dots button { padding: 17px 10px; margin: -17px 0; } /* 44px-tall tap target around a 9px dot, same spacing as before */
 .dots i { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); transition: background .2s, transform .2s; }
 .dots button.active i { background: #b9b9bd; transform: scale(1.25); }
 
@@ -242,7 +259,10 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px;
     border-radius: 50%; background: rgba(139,151,255,.25);
     pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur-fast) var(--ease-out);
 }
+@starting-style { .touch-dot { opacity: 0; scale: 0.6; } }     /* lands under the finger */
+.touch-dot.lifting { opacity: 0; scale: 1.25; }                 /* lets go outward */
 
 .scroll-strip {
     position: absolute; z-index: 2;
@@ -397,7 +417,8 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
 .scrim {
     position: fixed; inset: 0; z-index: 10;
     background: rgba(0,0,0,.55);
-    opacity: 0; pointer-events: none; transition: opacity .25s;
+    opacity: 0; pointer-events: none;
+    transition: opacity var(--dur-sheet) var(--ease-drawer); /* same timing as the sheet: one entity */
 }
 .scrim.open { opacity: 1; pointer-events: auto; }
 /* --kb / --vvh come from js/sheets.js: the on-screen keyboard's height and the visible height.
@@ -412,15 +433,20 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     border-radius: 30px 30px 0 0;
     padding: 12px 24px max(28px, env(safe-area-inset-bottom));
     transform: translateY(105%);
-    transition: transform .3s cubic-bezier(.2,.8,.2,1), bottom .2s ease-out;
+    transition: transform var(--dur-sheet) var(--ease-drawer), bottom var(--dur-fast) var(--ease-out);
+    /* Same colour continues below the sheet, so the gap never shows when it's pulled up (rubber-band) */
+    box-shadow: 0 80px 0 0 #222224;
 }
+.sheet.no-anim { transition: none; }
 .sheet.open { transform: translateY(0); }
 .keyboard-open .sheet { padding-bottom: 16px; border-radius: 30px; }
 .keyboard-open .toast { bottom: calc(var(--kb, 0px) + 16px); }
-.handle { display: block; width: 74px; height: 6px; margin: 0 auto 18px; border-radius: 3px; background: #6b6f7a; touch-action: none; }
-.sheet-head { display: flex; align-items: center; gap: 4px; min-height: 40px; margin-bottom: 14px; }
-.sheet-head h2 { font-size: 19px; font-weight: 600; }
-.back-btn { width: 40px; height: 40px; margin-left: -10px; border-radius: 50%; display: grid; place-items: center; }
+/* The handle and the title row are the drag zone: pull down to dismiss (js/sheets.js) */
+.handle { display: block; width: 74px; height: 6px; margin: 0 auto 18px; border-radius: 3px; background: #6b6f7a; touch-action: none; position: relative; }
+.handle::before { content: ''; position: absolute; inset: -14px -40px; } /* 34px-tall grab area around a 6px bar */
+.sheet-head { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 14px; touch-action: none; }
+.sheet-head h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.back-btn { width: 44px; height: 44px; margin-left: -12px; border-radius: 50%; display: grid; place-items: center; }
 .back-btn:active { background: rgba(255,255,255,.08); }
 .back-btn svg.i { width: 24px; height: 24px; }
 
@@ -508,10 +534,39 @@ svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-widt
     max-width: calc(100% - 48px);
     background: #f2f2f3; color: #111; font-size: 14px; font-weight: 500; text-align: center;
     padding: 10px 18px; border-radius: 20px;
-    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    opacity: 0; pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ==========================================================================
+   Press feedback
+   Responds the moment a finger lands (:active), not on release. 120 ms, strong ease-out.
+   Buttons scale slightly; list rows only change colour (iOS rows don't shrink).
+   ========================================================================== */
+.round-btn, .inputs-pill, .chip, .small-round, .pill-btn, .key, .bottombar button, .mid button,
+.color-key, .corner-btn, .back-btn, .numpad button, .list-item, .menu-item, .app-icon, .rocker button {
+    transition-property: transform, background-color, color, box-shadow;
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-out);
+}
+.inputs-pill:active, .small-round:active, .pill-btn:active, .key:active, .chip:active { transform: scale(0.96); }
+.mid button:active { transform: scale(0.97); }
+.numpad button:active { transform: scale(0.92); }
+.bottombar button:active { transform: scale(0.97); }
+/* Mute ↔ muted is a state change, not a press: a calmer cross-fade */
+.mid .mute-btn { transition-property: transform, background-color, color; transition-duration: var(--dur-press), var(--dur-fast), var(--dur-fast); }
+
+/* Dots: the active one grows on the same curve as everything else */
+.dots i { transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+
+/* Reduced motion: gentler, not none. Keep fades that explain a change; drop sliding and scaling. */
 @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; scroll-behavior: auto !important; }
+    .sheet { transform: none; opacity: 0; visibility: hidden; transition: opacity var(--dur-fast) ease, visibility 0s linear var(--dur-fast); }
+    .sheet.open { opacity: 1; visibility: visible; transition: opacity var(--dur-fast) ease; }
+    .toast, .toast.show { transform: translate(-50%, 0); }
+    .touch-dot, .touch-dot.lifting { scale: 1; }
+    :active { transform: none !important; }
+    .banner { translate: none; }
+    .pages { scroll-behavior: auto; }
 }
