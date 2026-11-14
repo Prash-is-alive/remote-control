@@ -70,7 +70,7 @@ class StatusHub:
             self._clients.pop(id(ws), None)
 
     def snapshot(self):
-        return {**self.state, 'sleepRemaining': self._sleep_remaining()}
+        return {**self.state, 'paired': self.tv.paired, 'sleepRemaining': self._sleep_remaining()}
 
     def snapshot_json(self):
         return json.dumps({'type': 'status', **self.snapshot()})

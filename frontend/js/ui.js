@@ -16,14 +16,26 @@ export function toast(message) {
     toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
-/** Connection banner above the controls. Pass null to hide it. */
-export function setBanner(text, isError = false) {
+/**
+ * Connection banner above the controls (owned by connection.js). Pass null to hide it.
+ * @param {'loading'|'error'} kind  loading shows a spinner; error is tappable to retry
+ */
+export function setBanner(text, kind = 'loading') {
     const banner = $('banner');
     banner.hidden = !text;
     $('nowBar').hidden = !!text;
-    if (text) {
-        banner.textContent = text;
-        banner.classList.toggle('error', isError);
+    if (!text) return;
+    banner.className = `banner ${kind}`;
+    banner.disabled = kind !== 'error';
+    const label = document.createElement('span');
+    label.textContent = text;
+    if (kind === 'loading') {
+        const spinner = document.createElement('span');
+        spinner.className = 'spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        banner.replaceChildren(spinner, label);
+    } else {
+        banner.replaceChildren(label);
     }
 }
 

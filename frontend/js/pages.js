@@ -26,6 +26,7 @@ export function initPages(enterHandler) {
     document.querySelectorAll('#dots button').forEach((dot, n) => dot.addEventListener('click', () => goToPage(n)));
     $('pages').addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', () => goToPage(Math.max(current, 0), false));
-    goToPage(settings.page || 0, false);
+    const pageCount = document.querySelectorAll('#dots button').length;
+    goToPage(Math.min(settings.page || 0, pageCount - 1), false);
     update();
 }

@@ -41,6 +41,12 @@
     <symbol id="i-screen-off" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M3 3l18 18"/></symbol>
     <symbol id="i-play-yt" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
     <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+    <symbol id="i-playback" viewBox="0 0 24 24"><path d="M5 5v14l8-7z"/><path d="M15 5v14M19 5v14"/></symbol>
+    <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M10 13h.01M14 13h.01M10 16.5h.01M14 16.5h.01"/></symbol>
     <symbol id="m-rew" viewBox="0 0 24 24"><path d="M11 6v12L3 12zM20 6v12l-8-6z"/></symbol>
     <symbol id="m-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
     <symbol id="m-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
@@ -58,8 +64,8 @@
             <span>Inputs</span>
             <svg class="i"><use href="#i-chevron-down"/></svg>
         </button>
-        <button class="round-btn" data-sheet="settings" aria-label="Settings">
-            <svg class="i"><use href="#i-gear"/></svg>
+        <button class="round-btn" data-sheet="menu" aria-label="Menu">
+            <svg class="i"><use href="#i-menu"/></svg>
         </button>
     </header>
 
@@ -100,7 +106,6 @@
         <button aria-label="Touchpad"><i></i></button>
         <button aria-label="Arrow pad"><i></i></button>
         <button aria-label="Apps"><i></i></button>
-        <button aria-label="Keyboard, YouTube and more"><i></i></button>
     </nav>
 
     <main class="pages" id="pages">
@@ -135,62 +140,6 @@
             <div class="scroll-area"><div class="app-grid" id="appGrid"><div class="empty">Loading apps…</div></div></div>
         </section>
 
-        <!-- 4. Keyboard, YouTube, playback, TV -->
-        <section class="page">
-            <div class="scroll-area">
-                <div class="card">
-                    <h3>Type on TV</h3>
-                    <div class="row">
-                        <input type="text" class="field" id="liveText" placeholder="Start typing…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-                        <button class="small-round" data-action="enter" aria-label="Press Enter on TV"><svg class="i"><use href="#i-enter"/></svg></button>
-                    </div>
-                    <div class="row" style="margin-top:10px">
-                        <button class="pill-btn grow" id="voiceBtn" data-action="voice"><svg class="i"><use href="#i-mic"/></svg>Voice</button>
-                        <button class="pill-btn grow" data-action="clear-text">Clear</button>
-                    </div>
-                    <p class="hint" id="typeHint">Open a search box on the TV first. Text appears there as you type.</p>
-                </div>
-
-                <div class="card">
-                    <h3>Play a YouTube link</h3>
-                    <form class="row" id="youtubeForm">
-                        <input type="url" class="field" id="youtubeUrl" placeholder="Paste a youtube.com or youtu.be link" autocomplete="off" inputmode="url">
-                        <button class="small-round accent" type="submit" aria-label="Play on TV"><svg class="i"><use href="#i-play-yt"/></svg></button>
-                    </form>
-                </div>
-
-                <div class="card">
-                    <h3>Message on TV</h3>
-                    <form class="row" id="tvMessageForm">
-                        <input type="text" class="field" id="tvMessage" placeholder="e.g. Dinner's ready!" maxlength="200" autocomplete="off" enterkeyhint="send">
-                        <button class="small-round" type="submit" aria-label="Show message on TV"><svg class="i"><use href="#i-message"/></svg></button>
-                    </form>
-                </div>
-
-                <div class="card">
-                    <h3>Playback</h3>
-                    <div class="media-row">
-                        <button class="key" data-press="REWIND" aria-label="Rewind"><svg><use href="#m-rew"/></svg></button>
-                        <button class="key" data-press="PLAY" aria-label="Play"><svg><use href="#m-play"/></svg></button>
-                        <button class="key" data-press="PAUSE" aria-label="Pause"><svg><use href="#m-pause"/></svg></button>
-                        <button class="key" data-press="FASTFORWARD" aria-label="Fast forward"><svg><use href="#m-ff"/></svg></button>
-                        <button class="key" data-press="STOP" aria-label="Stop"><svg><use href="#m-stop"/></svg></button>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <h3>TV</h3>
-                    <div class="key-grid">
-                        <button class="key with-icon" id="screenToggle" data-action="screen-toggle"><svg class="i"><use href="#i-screen-off"/></svg><span>Screen off</span></button>
-                        <button class="key with-icon" data-sheet="sleep"><svg class="i"><use href="#i-moon"/></svg>Sleep timer</button>
-                        <button class="key" data-press="MENU">TV Settings</button>
-                        <button class="key" data-press="INFO">Info</button>
-                        <button class="key" data-press="EXIT">Exit</button>
-                        <button class="key" data-press="GUIDE">Guide</button>
-                    </div>
-                </div>
-            </div>
-        </section>
     </main>
 
     <footer class="bottombar">
@@ -200,6 +149,118 @@
 </div>
 
 <div class="scrim" id="scrim" data-close-sheets></div>
+
+<!-- Menu: every extra feature is a row here that opens its own sheet -->
+<div class="sheet" id="sheet-menu" role="dialog" aria-label="Menu">
+    <span class="handle"></span>
+    <div class="sheet-head"><h2>Menu</h2></div>
+    <input type="search" class="field menu-search" id="menuSearch" placeholder="Search features and settings" autocomplete="off" enterkeyhint="search" aria-label="Search the menu">
+    <div class="menu-group" id="menuResults" hidden></div>
+    <p class="empty" id="menuEmpty" hidden>Nothing matches. Try another word.</p>
+    <div class="menu-group">
+        <button class="menu-item" data-sheet="keyboard" data-keywords="keyboard text search voice dictation speak">
+            <span class="menu-icon"><svg class="i"><use href="#i-keyboard"/></svg></span>
+            <span class="menu-text"><span class="menu-title">Type on TV</span><span class="menu-sub">Live typing and voice search</span></span>
+            <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+        </button>
+        <button class="menu-item" data-sheet="youtube" data-keywords="video link url play cast share">
+            <span class="menu-icon"><svg class="i"><use href="#i-play-yt"/></svg></span>
+            <span class="menu-text"><span class="menu-title">Play a YouTube link</span><span class="menu-sub">Paste a link, it plays on the TV</span></span>
+            <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+        </button>
+        <button class="menu-item" data-sheet="message" data-keywords="toast notification text popup alert">
+            <span class="menu-icon"><svg class="i"><use href="#i-message"/></svg></span>
+            <span class="menu-text"><span class="menu-title">Message on TV</span><span class="menu-sub">Pop up a message on the screen</span></span>
+            <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+        </button>
+        <button class="menu-item" data-sheet="playback" data-keywords="play pause stop rewind fast forward media">
+            <span class="menu-icon"><svg class="i"><use href="#i-playback"/></svg></span>
+            <span class="menu-text"><span class="menu-title">Playback</span><span class="menu-sub">Play, pause, rewind, fast forward</span></span>
+            <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+        </button>
+    </div>
+    <div class="menu-group">
+        <button class="menu-item" data-sheet="sleep" data-keywords="timer auto off shutdown bedtime">
+            <span class="menu-icon"><svg class="i"><use href="#i-moon"/></svg></span>
+            <span class="menu-text"><span class="menu-title">Sleep timer</span><span class="menu-sub" id="sleepMenuSub">Off</span></span>
+            <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+        </button>
+        <button class="menu-item" data-action="screen-toggle" data-keywords="display picture blank audio music black">
+            <span class="menu-icon"><svg class="i"><use href="#i-screen-off"/></svg></span>
+            <span class="menu-text"><span class="menu-title" id="screenMenuTitle">Screen off</span><span class="menu-sub" id="screenMenuSub">Picture off, sound keeps playing</span></span>
+        </button>
+        <button class="menu-item" data-sheet="tvkeys" data-keywords="menu info exit guide channel list">
+            <span class="menu-icon"><svg class="i"><use href="#i-remote"/></svg></span>
+            <span class="menu-text"><span class="menu-title">More TV buttons</span><span class="menu-sub">TV settings, info, exit, guide</span></span>
+            <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+        </button>
+    </div>
+    <div class="menu-group">
+        <button class="menu-item" data-sheet="settings" data-keywords="preferences connection reconnect pointer scroll vibration install home screen">
+            <span class="menu-icon"><svg class="i"><use href="#i-gear"/></svg></span>
+            <span class="menu-text"><span class="menu-title">Settings</span><span class="menu-sub">Connection, pointer, scrolling, install</span></span>
+            <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+        </button>
+    </div>
+</div>
+
+<div class="sheet" id="sheet-keyboard" role="dialog" aria-label="Type on TV">
+    <span class="handle"></span>
+    <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>Type on TV</h2></div>
+    <div class="row">
+        <input type="text" class="field" id="liveText" data-autofocus placeholder="Start typing…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <button data-keep-focus class="small-round" data-action="enter" aria-label="Press Enter on TV"><svg class="i"><use href="#i-enter"/></svg></button>
+    </div>
+    <div class="row" style="margin-top:10px">
+        <button class="pill-btn grow" id="voiceBtn" data-search="Voice search" data-keywords="microphone speech dictation" data-action="voice"><svg class="i"><use href="#i-mic"/></svg>Voice</button>
+        <button data-keep-focus class="pill-btn grow" data-action="clear-text">Clear</button>
+    </div>
+    <p class="hint" id="typeHint">Open a search box on the TV first. Text appears there as you type.</p>
+</div>
+
+<div class="sheet" id="sheet-youtube" role="dialog" aria-label="Play a YouTube link">
+    <span class="handle"></span>
+    <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>Play a YouTube link</h2></div>
+    <form class="row" id="youtubeForm">
+        <input type="url" class="field" id="youtubeUrl" data-autofocus placeholder="Paste a youtube.com or youtu.be link" autocomplete="off" inputmode="url">
+        <button class="small-round accent" type="submit" aria-label="Play on TV"><svg class="i"><use href="#i-play-yt"/></svg></button>
+    </form>
+    <p class="hint">Works with youtube.com, youtu.be, Shorts and live links.</p>
+</div>
+
+<div class="sheet" id="sheet-message" role="dialog" aria-label="Message on TV">
+    <span class="handle"></span>
+    <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>Message on TV</h2></div>
+    <form class="row" id="tvMessageForm">
+        <input type="text" class="field" id="tvMessage" data-autofocus placeholder="e.g. Dinner's ready!" maxlength="200" autocomplete="off" enterkeyhint="send">
+        <button data-keep-focus class="small-round" type="submit" aria-label="Show message on TV"><svg class="i"><use href="#i-message"/></svg></button>
+    </form>
+    <p class="hint">Shows for a few seconds in the corner of the TV screen.</p>
+</div>
+
+<div class="sheet" id="sheet-playback" role="dialog" aria-label="Playback">
+    <span class="handle"></span>
+    <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>Playback</h2></div>
+    <div class="media-row">
+        <button class="key" data-press="REWIND" data-search="Rewind" data-keywords="back seek" aria-label="Rewind"><svg><use href="#m-rew"/></svg></button>
+        <button class="key" data-press="PLAY" data-search="Play" data-keywords="resume" aria-label="Play"><svg><use href="#m-play"/></svg></button>
+        <button class="key" data-press="PAUSE" data-search="Pause" data-keywords="hold" aria-label="Pause"><svg><use href="#m-pause"/></svg></button>
+        <button class="key" data-press="FASTFORWARD" data-search="Fast forward" data-keywords="seek skip" aria-label="Fast forward"><svg><use href="#m-ff"/></svg></button>
+        <button class="key" data-press="STOP" data-search="Stop" aria-label="Stop"><svg><use href="#m-stop"/></svg></button>
+    </div>
+</div>
+
+<div class="sheet" id="sheet-tvkeys" role="dialog" aria-label="More TV buttons">
+    <span class="handle"></span>
+    <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>More TV buttons</h2></div>
+    <div class="key-grid">
+        <button class="key" data-press="MENU" data-search="TV Settings" data-keywords="picture sound tv menu">TV Settings</button>
+        <button class="key" data-press="INFO" data-search="Info" data-keywords="information details">Info</button>
+        <button class="key" data-press="EXIT" data-search="Exit" data-keywords="close quit">Exit</button>
+        <button class="key" data-press="GUIDE" data-search="Guide" data-keywords="epg programme schedule">Guide</button>
+        <button class="key" data-press="LIST" data-search="Channel list" data-keywords="channels">Channel list</button>
+    </div>
+</div>
 
 <!-- Number pad -->
 <div class="sheet" id="sheet-numpad" role="dialog" aria-label="Number pad">
@@ -235,7 +296,7 @@
 <!-- Sleep timer -->
 <div class="sheet" id="sheet-sleep" role="dialog" aria-label="Sleep timer">
     <span class="handle"></span>
-    <h2>Sleep timer</h2>
+    <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>Sleep timer</h2></div>
     <p class="hint" id="sleepStatus" style="margin:-8px 0 16px">The TV turns itself off when the timer ends.</p>
     <div class="sleep-grid">
         <button class="key" data-sleep="15">15 min</button>
@@ -251,28 +312,28 @@
 <!-- Settings -->
 <div class="sheet" id="sheet-settings" role="dialog" aria-label="Settings">
     <span class="handle"></span>
-    <h2>Settings</h2>
-    <div class="setting">
+    <div class="sheet-head"><button class="back-btn" data-sheet="menu" aria-label="Back to menu"><svg class="i"><use href="#i-chevron-left"/></svg></button><h2>Settings</h2></div>
+    <div class="setting" data-search="Reconnect to TV" data-keywords="connection pair status">
         <div><span class="conn-dot" id="connDot"></span><span id="connText">Not connected</span><div class="sub" id="connSub"></div></div>
         <button class="pill-btn" data-action="reconnect">Reconnect</button>
     </div>
-    <div class="setting">
+    <div class="setting" data-search="Pointer speed" data-keywords="mouse cursor sensitivity touchpad">
         <label for="speed">Pointer speed</label>
         <input type="range" id="speed" min="0.5" max="4" step="0.25" data-setting="speed">
     </div>
-    <div class="setting">
+    <div class="setting" data-search="Scroll speed" data-keywords="scrolling touchpad">
         <label for="scrollSpeed">Scroll speed</label>
         <input type="range" id="scrollSpeed" min="0.25" max="3" step="0.25" data-setting="scrollSpeed">
     </div>
-    <div class="setting">
+    <div class="setting" data-search="Natural scrolling" data-keywords="scroll direction reverse invert">
         <div><label for="natural">Natural scrolling</label><div class="sub">Content follows your finger</div></div>
         <label class="switch"><input type="checkbox" id="natural" data-setting="natural"><span></span></label>
     </div>
-    <div class="setting">
+    <div class="setting" data-search="Vibration" data-keywords="haptics buzz">
         <div><label for="haptics">Vibration</label><div class="sub">Android only</div></div>
         <label class="switch"><input type="checkbox" id="haptics" data-setting="haptics"><span></span></label>
     </div>
-    <div class="setting">
+    <div class="setting" data-search="Add to Home Screen" data-keywords="install app shortcut pwa">
         <div>Add to Home Screen<div class="sub" id="installHint">iPhone: Share → Add to Home Screen. Android: ⋮ → Add to Home screen.</div></div>
         <button class="pill-btn" id="installBtn" data-action="install" hidden>Install</button>
     </div>

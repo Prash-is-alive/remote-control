@@ -70,6 +70,17 @@ remote-control/
 └── requirements.txt
 ```
 
+## Layout
+
+- **Main screen:** power, Inputs, ☰ menu; VOL, 123, Mute, CH; three swipeable pages (touchpad, arrow pad, apps); Back and Home.
+- **☰ Menu:** every other feature is a row that opens its own panel: Type on TV, YouTube link, Message on TV, Playback, Sleep timer, Screen off, More TV buttons, Settings.
+
+### Adding a feature
+
+1. Backend: a method on `LGWebOSTV` (`backend/tv/client.py`) and a route in the matching `backend/api/*.py` module.
+2. Frontend: a row in the Menu sheet and a `<div class="sheet" id="sheet-yourfeature">` in `frontend/index.html` (copy an existing one, including its back button), plus `frontend/js/yourfeature.js` with an `initYourFeature()` called from `main.js`.
+3. Search: give the menu row a `data-keywords="extra words"` attribute, and any control inside the sheet `data-search="Label"` (optionally `data-keywords`). The menu search box finds them automatically and jumps to them.
+
 ## How it works
 
 - **TV connection:** one secure WebSocket to the TV (`wss://<tv>:3001`). A reader thread matches every reply to the request waiting for it, so a request the TV ignores only fails that request (after 6 s) instead of dropping the connection. The same socket carries subscriptions: the TV pushes volume, current app and power state whenever they change.

@@ -1,5 +1,6 @@
 // Paste a YouTube link, play it on the TV.
 import { api } from './api.js';
+import { closeSheets } from './sheets.js';
 import { $, haptic, toast } from './ui.js';
 
 export function initYoutube() {
@@ -18,6 +19,7 @@ export function initYoutube() {
             toast('Playing on TV');
             field.value = '';
             field.blur();
+            closeSheets();
         } catch (err) {
             toast(err.message);
         }

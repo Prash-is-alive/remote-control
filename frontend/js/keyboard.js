@@ -34,6 +34,7 @@ function pressEnter() {
     sendEdit({ enter: true });
     $('liveText').value = '';
     onTv = [];
+    $('liveText').focus(); // keep the keyboard up
     $('typeHint').textContent = 'Sent. Keep typing for a new search.';
 }
 

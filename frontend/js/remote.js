@@ -1,7 +1,7 @@
-// Buttons, power, screen and the TV connection itself.
+// Buttons, power and screen.
 import { api } from './api.js';
 import { send } from './socket.js';
-import { haptic, setBanner, toast } from './ui.js';
+import { haptic, toast } from './ui.js';
 
 /** Press a remote button. Uses the WebSocket when open, HTTP otherwise. */
 export async function press(name) {
@@ -31,16 +31,6 @@ export function bindHold(el, fire) {
     });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(type => el.addEventListener(type, stop));
     el.addEventListener('contextmenu', e => e.preventDefault());
-}
-
-export async function connectTV() {
-    setBanner('Connecting to TV… (press "Allow" on the TV if it asks)');
-    try {
-        await api('/tv/connect');
-        setBanner(null);
-    } catch (e) {
-        setBanner(`${e.message} · tap to retry`, true);
-    }
 }
 
 export async function togglePower() {
