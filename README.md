@@ -1,6 +1,15 @@
 # Smart Remote
 
-A phone web app that controls an LG webOS TV over your home Wi-Fi: touchpad pointer, arrow pad, volume/channel, number and color keys, app launcher, input switching, typing and playback controls.
+A phone web app that controls an LG webOS TV over your home Wi-Fi.
+
+- **Remote:** touchpad pointer, arrow pad, volume/channel, number and color keys, playback, Back/Home
+- **Live status:** what's on screen, volume and mute, screen-off state, sleep timer. Updates instantly, even when someone uses the physical remote
+- **Apps and inputs:** launch any installed app, switch HDMI/AV
+- **Live typing:** text appears in the TV's search box as you type; voice input too
+- **YouTube links:** paste a link and it plays on the TV
+- **Screen off:** picture off, sound keeps playing (for music)
+- **Sleep timer:** the backend turns the TV off after 15 min to 2 h
+- **Add to Home Screen:** opens full-screen like an app
 
 ## Run it
 
@@ -12,7 +21,9 @@ This installs dependencies if needed, starts the backend (port 8000) and the web
 
 To run them separately: `.venv/bin/python -m backend` and `.venv/bin/python scripts/serve_frontend.py`.
 
-**First run only:** the TV shows an "Allow this device?" prompt. Accept it. The pairing key is saved to `data/tv_client_key.json` and reused after restarts.
+**First run only:** the TV shows an "Allow this device?" prompt. Accept it. The pairing key is saved to `data/tv_client_key.json` and reused after restarts. After that the backend reconnects on its own whenever the TV comes back on.
+
+**Add to Home Screen:** iPhone: Safari → Share → Add to Home Screen. Android: Chrome → ⋮ → Add to Home screen (it opens full-screen on iPhone; on Android it opens in a browser tab unless the page is served over HTTPS).
 
 ## Requirements
 
@@ -24,30 +35,76 @@ To run them separately: `.venv/bin/python -m backend` and `.venv/bin/python scri
 
 ```
 remote-control/
-├── backend/                  Flask API (run with: python -m backend)
-│   ├── __main__.py           entry point
-│   ├── app.py                app factory, CORS
-│   ├── config.py             TV IP/MAC, ports, key file (env-var overridable)
-│   ├── routes.py             HTTP endpoints under /api and the /api/tv/ws socket
-│   └── tv/
-│       ├── client.py         LG webOS client: pairing, ssap:// requests, pointer input, Wake-on-LAN
-│       └── handshake.py      LG pairing manifest (from the open-source aiowebostv library)
-├── frontend/                 the remote UI (static files, no build step)
+├── backend/                     Flask API (python -m backend)
+│   ├── __main__.py              entry point; starts the background TV reconnect loop
+│   ├── app.py                   app factory: CORS, blueprints, websocket
+│   ├── config.py                TV IP/MAC, ports, key file (env-var overridable)
+│   ├── extensions.py            shared instances: TV client, status hub, sleep timer
+│   ├── api/                     HTTP + WebSocket endpoints, one module per area
+│   │   ├── system.py            health, connect, status, power, screen, sleep timer
+│   │   ├── remote.py            buttons, keyboard, pointer (HTTP fallbacks)
+│   │   ├── media.py             apps, inputs, icons, YouTube
+│   │   ├── live.py              /api/tv/ws: fast commands in, live status out
+│   │   └── responses.py         JSON helpers
+│   ├── services/                features built on the TV client
+│   │   ├── status.py            subscribes to TV changes, broadcasts to every open remote
+│   │   ├── sleep_timer.py
+│   │   └── youtube.py           video id from any YouTube link
+│   └── tv/                      LG webOS protocol
+│       ├── connection.py        secure websocket, pairing, request/response routing, subscriptions
+│       ├── pointer.py           pointer/button input socket
+│       ├── client.py            high-level commands (power, apps, inputs, keyboard, icons)
+│       ├── handshake.py         LG pairing manifest (from the open-source aiowebostv library)
+│       └── errors.py
+├── frontend/                    static files, no build step
 │   ├── index.html
+│   ├── manifest.webmanifest     Add to Home Screen
+│   ├── icons/
 │   ├── css/styles.css
-│   └── js/app.js
-├── scripts/
-│   └── serve_frontend.py     serves frontend/ on port 8080 with caching off
-├── data/                     tv_client_key.json lives here (git-ignored; keep it private)
-├── start-server.sh           starts both servers
+│   └── js/                      ES modules: main.js wires everything; one module per feature
+├── scripts/serve_frontend.py    serves frontend/ on port 8080 with caching off
+├── tests/                       python -m unittest discover -s tests -t .
+├── data/                        tv_client_key.json (git-ignored; keep it private)
+├── start-server.sh
 └── requirements.txt
 ```
 
 ## How it works
 
-- The backend keeps one secure WebSocket to the TV for commands (`ssap://...`) and a second "pointer input" socket for buttons and the mouse.
-- The page sends touchpad movement over a WebSocket (`/api/tv/ws`) once per frame, so the pointer stays smooth; everything else uses plain HTTP endpoints under `/api/tv/`.
-- App and input icons are fetched through the backend because the TV serves them with a self-signed certificate.
+- **TV connection:** one secure WebSocket to the TV (`wss://<tv>:3001`). A reader thread matches every reply to the request waiting for it, so a request the TV ignores only fails that request (after 6 s) instead of dropping the connection. The same socket carries subscriptions: the TV pushes volume, current app and power state whenever they change.
+- **Pointer and buttons:** a second "pointer input" socket the TV hands out after pairing.
+- **Phone ↔ backend:** each open remote keeps one WebSocket (`/api/tv/ws`). Touchpad moves and keystrokes go out at up to 60 messages a second; live status comes back. Everything else is plain HTTP under `/api/`.
+- **Icons** go through the backend because the TV serves them with a self-signed certificate.
+
+## API
+
+| Method | Path | Body | Does |
+|---|---|---|---|
+| GET | `/api/health` | | Backend and TV connection state |
+| GET | `/api/tv/connect` | | Connect (first time: pairing prompt on the TV) |
+| GET | `/api/tv/status` | | Live status snapshot |
+| POST | `/api/tv/power` | | Toggle power |
+| POST | `/api/tv/screen` | `{"on": false}` | Screen off / on |
+| GET, POST, DELETE | `/api/tv/sleep` | `{"minutes": 30}` | Read, set (0 cancels), cancel sleep timer |
+| POST | `/api/tv/button` | `{"name": "MUTE"}` | Press a remote button |
+| POST | `/api/tv/text` | `{"text": "...", "enter": true}` | Type into the TV's text field |
+| POST | `/api/tv/keyboard` | `{"delete": 1, "insert": "a", "enter": false}` | Live-typing edit |
+| POST | `/api/tv/pointer/move`, `/click`, `/scroll` | `{"dx": 5, "dy": 0}` | Pointer |
+| GET | `/api/tv/apps` | | Installed apps + app on screen |
+| POST | `/api/tv/apps/launch` | `{"id": "netflix"}` | Open an app |
+| POST | `/api/tv/youtube` | `{"url": "https://youtu.be/..."}` | Play a YouTube video |
+| GET | `/api/tv/inputs` | | HDMI/AV inputs |
+| POST | `/api/tv/inputs/switch` | `{"id": "HDMI_1"}` | Switch input |
+| GET | `/api/tv/icon/<id>` | | App or input icon |
+| WS | `/api/tv/ws` | see `backend/api/live.py` | Fast commands + live status |
+
+## Tests
+
+```bash
+.venv/bin/python -m unittest discover -s tests -t .
+```
+
+Covers YouTube link parsing, the sleep timer, and request routing/timeouts against a fake TV socket. No TV needed.
 
 ## Troubleshooting
 
@@ -55,6 +112,8 @@ remote-control/
 |---|---|
 | "Backend not reachable on port 8000" | Start the servers with `./start-server.sh` |
 | "No route to host" / can't connect to TV | Grant Local Network access (see Requirements), check the TV is on and `TV_IP` is right |
-| TV asks to Allow again | `tv_client_key.json` was deleted, or the TV forgot the device; accept the prompt |
+| TV asks to Allow again | `data/tv_client_key.json` was deleted, or the TV forgot the device; accept the prompt |
+| Typing does nothing on the TV | Open a search box on the TV first; the TV ignores text when no field is focused |
 | Old page still showing | Hard refresh, or close and reopen the tab |
-| Voice search doesn't work on the phone | Browsers only allow the microphone on HTTPS pages; use the text box instead |
+| Voice input doesn't work on the phone | Browsers only allow the microphone on HTTPS pages; type instead |
+| CH buttons do nothing | Your TV has no tuned channels; they only work with a TV antenna/cable signal |

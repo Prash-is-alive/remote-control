@@ -4,11 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#232325">
+<meta name="description" content="Phone remote for an LG webOS TV">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Remote">
 <title>TV Remote</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/styles.css">
+<script type="module" src="js/main.js"></script>
 </head>
 <body>
 
@@ -22,6 +28,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
     <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-speaker-off" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
     <symbol id="i-dpad" viewBox="0 0 24 24"><path d="m9.5 5 2.5-2.5L14.5 5"/><path d="m9.5 19 2.5 2.5 2.5-2.5"/><path d="M5 9.5 2.5 12 5 14.5"/><path d="M19 9.5l2.5 2.5-2.5 2.5"/><circle cx="12" cy="12" r="1.3"/></symbol>
@@ -29,7 +36,10 @@
     <symbol id="i-guide" viewBox="0 0 24 24"><path d="M3 8h4.5M10.5 8H21M3 14h4.5M10.5 14H21"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
-    <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 5v6a3 3 0 0 1-3 3H5"/><path d="m9 18-4-4 4-4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-screen-off" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M3 3l18 18"/></symbol>
+    <symbol id="i-play-yt" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
     <symbol id="m-rew" viewBox="0 0 24 24"><path d="M11 6v12L3 12zM20 6v12l-8-6z"/></symbol>
     <symbol id="m-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
     <symbol id="m-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
@@ -39,33 +49,41 @@
 
 <div class="remote">
     <header class="topbar">
-        <button class="round-btn power" onclick="togglePower()" aria-label="Power">
+        <button class="round-btn power" data-action="power" aria-label="Power">
             <svg class="i"><use href="#i-power"/></svg>
         </button>
-        <button class="inputs-pill" onclick="openInputs()" aria-label="Choose input">
+        <button class="inputs-pill" data-action="inputs" aria-label="Choose input">
             <svg class="i"><use href="#i-input"/></svg>
             <span>Inputs</span>
             <svg class="i"><use href="#i-chevron-down"/></svg>
         </button>
-        <button class="round-btn" onclick="openSheet('settings')" aria-label="Settings">
+        <button class="round-btn" data-sheet="settings" aria-label="Settings">
             <svg class="i"><use href="#i-gear"/></svg>
         </button>
     </header>
 
-    <div class="status" id="status" onclick="connectTV()">Connecting to TV…</div>
+    <!-- Connection problems replace the now-playing bar -->
+    <button class="banner" id="banner" data-action="reconnect" hidden></button>
+    <div class="now-bar" id="nowBar" aria-live="polite">
+        <div class="now-app" id="nowApp"><span class="now-dot"></span><span id="nowTitle">Connecting…</span></div>
+        <div class="now-chips">
+            <button class="chip" id="screenChip" data-action="screen-on" hidden><svg class="i"><use href="#i-screen-off"/></svg>Screen off · tap to wake</button>
+            <button class="chip" id="sleepChip" data-sheet="sleep" hidden><svg class="i"><use href="#i-moon"/></svg><span id="sleepChipText"></span></button>
+        </div>
+    </div>
 
     <section class="controls">
         <div class="rocker">
             <button data-hold="VOLUMEUP" aria-label="Volume up"><svg class="i"><use href="#i-plus"/></svg></button>
-            <div class="label">VOL</div>
+            <div class="label">VOL<small id="volValue" aria-live="polite"></small></div>
             <button data-hold="VOLUMEDOWN" aria-label="Volume down"><svg class="i"><use href="#i-minus"/></svg></button>
         </div>
         <div class="mid">
-            <button onclick="openSheet('numpad')" aria-label="Number pad">
+            <button data-sheet="numpad" aria-label="Number pad">
                 <span class="num-label">123</span>
                 <span class="color-dots"><i style="background:var(--c-red)"></i><i style="background:var(--c-green)"></i><i style="background:var(--c-yellow)"></i><i style="background:var(--c-blue)"></i></span>
             </button>
-            <button onclick="press('GUIDE')" aria-label="Guide">
+            <button data-press="GUIDE" aria-label="Guide">
                 <svg class="i" style="width:28px;height:22px"><use href="#i-guide"/></svg>
                 <span class="guide-label">GUIDE</span>
             </button>
@@ -81,7 +99,7 @@
         <button aria-label="Touchpad"><i></i></button>
         <button aria-label="Arrow pad"><i></i></button>
         <button aria-label="Apps"><i></i></button>
-        <button aria-label="Keyboard and playback"><i></i></button>
+        <button aria-label="Keyboard, YouTube and more"><i></i></button>
     </nav>
 
     <main class="pages" id="pages">
@@ -90,8 +108,8 @@
             <div class="pad-card" id="padCard">
                 <div class="surface" id="surface"></div>
                 <div class="surface-hint">Drag to move · Tap to click<br>Two fingers to scroll<br>Two-finger tap = Back</div>
-                <button class="corner-btn tl" onclick="press('MUTE')" aria-label="Mute"><svg class="i"><use href="#i-speaker"/></svg></button>
-                <button class="corner-btn bl" onclick="goToPage(1)" aria-label="Switch to arrow pad"><svg class="i"><use href="#i-dpad"/></svg></button>
+                <button class="corner-btn tl mute-btn" data-press="MUTE" aria-label="Mute"><svg class="i"><use href="#i-speaker"/></svg></button>
+                <button class="corner-btn bl" data-page="1" aria-label="Switch to arrow pad"><svg class="i"><use href="#i-dpad"/></svg></button>
                 <div class="scroll-strip" id="scrollStrip" aria-label="Scroll"><div class="scroll-thumb" id="scrollThumb"></div></div>
             </div>
         </section>
@@ -99,8 +117,8 @@
         <!-- 2. D-pad -->
         <section class="page">
             <div class="dpad-wrap">
-                <button class="corner-btn tl" onclick="press('MUTE')" aria-label="Mute"><svg class="i"><use href="#i-speaker"/></svg></button>
-                <button class="corner-btn bl" onclick="goToPage(0)" aria-label="Switch to touchpad"><svg class="i"><use href="#i-hand"/></svg></button>
+                <button class="corner-btn tl mute-btn" data-press="MUTE" aria-label="Mute"><svg class="i"><use href="#i-speaker"/></svg></button>
+                <button class="corner-btn bl" data-page="0" aria-label="Switch to touchpad"><svg class="i"><use href="#i-hand"/></svg></button>
                 <div class="dpad" id="dpad" role="group" aria-label="Arrow keys and OK">
                     <span class="arrow up"></span><span class="arrow down"></span>
                     <span class="arrow left"></span><span class="arrow right"></span>
@@ -112,40 +130,56 @@
         <!-- 3. Apps -->
         <section class="page">
             <div class="apps-head">
-                <input type="search" class="search" id="appFilter" placeholder="Search apps" oninput="renderApps()" autocomplete="off">
-                <button class="small-round" onclick="loadApps()" aria-label="Refresh apps"><svg class="i"><use href="#i-refresh"/></svg></button>
+                <input type="search" class="field" id="appFilter" placeholder="Search apps" autocomplete="off">
+                <button class="small-round" data-action="reload-apps" aria-label="Refresh apps"><svg class="i"><use href="#i-refresh"/></svg></button>
             </div>
             <div class="scroll-area"><div class="app-grid" id="appGrid"><div class="empty">Loading apps…</div></div></div>
         </section>
 
-        <!-- 4. Keyboard & playback -->
+        <!-- 4. Keyboard, YouTube, playback, TV -->
         <section class="page">
             <div class="scroll-area">
                 <div class="card">
                     <h3>Type on TV</h3>
-                    <div class="type-row">
-                        <input type="text" class="search" id="textInput" placeholder="Search text…" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter') sendText()">
-                        <button class="small-round" onclick="sendText()" aria-label="Send text"><svg class="i"><use href="#i-send"/></svg></button>
+                    <div class="row">
+                        <input type="text" class="field" id="liveText" placeholder="Start typing…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+                        <button class="small-round" data-action="enter" aria-label="Press Enter on TV"><svg class="i"><use href="#i-enter"/></svg></button>
                     </div>
-                    <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()"><svg class="i"><use href="#i-mic"/></svg><span>Voice search</span></button>
-                    <div class="hint" id="voiceHint"></div>
+                    <div class="row" style="margin-top:10px">
+                        <button class="pill-btn grow" id="voiceBtn" data-action="voice"><svg class="i"><use href="#i-mic"/></svg>Voice</button>
+                        <button class="pill-btn grow" data-action="clear-text">Clear</button>
+                    </div>
+                    <p class="hint" id="typeHint">Open a search box on the TV first. Text appears there as you type.</p>
                 </div>
+
+                <div class="card">
+                    <h3>Play a YouTube link</h3>
+                    <form class="row" id="youtubeForm">
+                        <input type="url" class="field" id="youtubeUrl" placeholder="Paste a youtube.com or youtu.be link" autocomplete="off" inputmode="url">
+                        <button class="small-round accent" type="submit" aria-label="Play on TV"><svg class="i"><use href="#i-play-yt"/></svg></button>
+                    </form>
+                </div>
+
                 <div class="card">
                     <h3>Playback</h3>
                     <div class="media-row">
-                        <button class="key" onclick="press('REWIND')" aria-label="Rewind"><svg><use href="#m-rew"/></svg></button>
-                        <button class="key" onclick="press('PLAY')" aria-label="Play"><svg><use href="#m-play"/></svg></button>
-                        <button class="key" onclick="press('PAUSE')" aria-label="Pause"><svg><use href="#m-pause"/></svg></button>
-                        <button class="key" onclick="press('FASTFORWARD')" aria-label="Fast forward"><svg><use href="#m-ff"/></svg></button>
-                        <button class="key" onclick="press('STOP')" aria-label="Stop"><svg><use href="#m-stop"/></svg></button>
+                        <button class="key" data-press="REWIND" aria-label="Rewind"><svg><use href="#m-rew"/></svg></button>
+                        <button class="key" data-press="PLAY" aria-label="Play"><svg><use href="#m-play"/></svg></button>
+                        <button class="key" data-press="PAUSE" aria-label="Pause"><svg><use href="#m-pause"/></svg></button>
+                        <button class="key" data-press="FASTFORWARD" aria-label="Fast forward"><svg><use href="#m-ff"/></svg></button>
+                        <button class="key" data-press="STOP" aria-label="Stop"><svg><use href="#m-stop"/></svg></button>
                     </div>
                 </div>
+
                 <div class="card">
-                    <h3>More</h3>
-                    <div class="key-row3">
-                        <button class="key" onclick="press('MENU')">TV Settings</button>
-                        <button class="key" onclick="press('INFO')">Info</button>
-                        <button class="key" onclick="press('EXIT')">Exit</button>
+                    <h3>TV</h3>
+                    <div class="key-grid">
+                        <button class="key with-icon" data-action="screen-off"><svg class="i"><use href="#i-screen-off"/></svg>Screen off</button>
+                        <button class="key with-icon" data-sheet="sleep"><svg class="i"><use href="#i-moon"/></svg>Sleep timer</button>
+                        <button class="key" data-press="MENU">TV Settings</button>
+                        <button class="key" data-press="INFO">Info</button>
+                        <button class="key" data-press="EXIT">Exit</button>
+                        <button class="key" data-press="LIST">List</button>
                     </div>
                 </div>
             </div>
@@ -153,34 +187,34 @@
     </main>
 
     <footer class="bottombar">
-        <button onclick="press('BACK')" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-        <button onclick="press('HOME')" aria-label="Home"><svg class="i"><use href="#i-home"/></svg></button>
+        <button data-press="BACK" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+        <button data-press="HOME" aria-label="Home"><svg class="i"><use href="#i-home"/></svg></button>
     </footer>
 </div>
 
-<div class="scrim" id="scrim" onclick="closeSheets()"></div>
+<div class="scrim" id="scrim" data-close-sheets></div>
 
 <!-- Number pad -->
 <div class="sheet" id="sheet-numpad" role="dialog" aria-label="Number pad">
     <span class="handle"></span>
     <div class="numpad">
-        <button onclick="press('1')">1</button><button onclick="press('2')">2</button><button onclick="press('3')">3</button>
-        <button onclick="press('4')">4</button><button onclick="press('5')">5</button><button onclick="press('6')">6</button>
-        <button onclick="press('7')">7</button><button onclick="press('8')">8</button><button onclick="press('9')">9</button>
-        <button onclick="press('DASH')" aria-label="Dash">-</button><button onclick="press('0')">0</button>
-        <button onclick="document.getElementById('extraKeys').classList.toggle('open')" aria-label="More keys">•••</button>
+        <button data-press="1">1</button><button data-press="2">2</button><button data-press="3">3</button>
+        <button data-press="4">4</button><button data-press="5">5</button><button data-press="6">6</button>
+        <button data-press="7">7</button><button data-press="8">8</button><button data-press="9">9</button>
+        <button data-press="DASH" aria-label="Dash">-</button><button data-press="0">0</button>
+        <button data-action="toggle-extra-keys" aria-label="More keys">•••</button>
     </div>
     <div class="extra-keys" id="extraKeys">
-        <button class="key" onclick="press('LIST')">List</button>
-        <button class="key" onclick="press('INFO')">Info</button>
-        <button class="key" onclick="press('CC')">CC</button>
-        <button class="key" onclick="press('EXIT')">Exit</button>
+        <button class="key" data-press="LIST">List</button>
+        <button class="key" data-press="INFO">Info</button>
+        <button class="key" data-press="CC">CC</button>
+        <button class="key" data-press="EXIT">Exit</button>
     </div>
     <div class="color-row">
-        <button class="color-key" style="background:var(--c-red)" onclick="press('RED')" aria-label="Red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/></svg></button>
-        <button class="color-key" style="background:var(--c-green)" onclick="press('GREEN')" aria-label="Green"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="2.4"/><circle cx="16" cy="12" r="2.4"/></svg></button>
-        <button class="color-key" style="background:var(--c-yellow)" onclick="press('YELLOW')" aria-label="Yellow"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="2.4"/><circle cx="7.5" cy="15.5" r="2.4"/><circle cx="16.5" cy="15.5" r="2.4"/></svg></button>
-        <button class="color-key" style="background:var(--c-blue)" onclick="press('BLUE')" aria-label="Blue"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="2.4"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/><circle cx="16" cy="16" r="2.4"/></svg></button>
+        <button class="color-key" style="background:var(--c-red)" data-press="RED" aria-label="Red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/></svg></button>
+        <button class="color-key" style="background:var(--c-green)" data-press="GREEN" aria-label="Green"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="2.4"/><circle cx="16" cy="12" r="2.4"/></svg></button>
+        <button class="color-key" style="background:var(--c-yellow)" data-press="YELLOW" aria-label="Yellow"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="2.4"/><circle cx="7.5" cy="15.5" r="2.4"/><circle cx="16.5" cy="15.5" r="2.4"/></svg></button>
+        <button class="color-key" style="background:var(--c-blue)" data-press="BLUE" aria-label="Blue"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="2.4"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/><circle cx="16" cy="16" r="2.4"/></svg></button>
     </div>
 </div>
 
@@ -191,34 +225,52 @@
     <div class="list" id="inputList"><div class="empty">Loading…</div></div>
 </div>
 
+<!-- Sleep timer -->
+<div class="sheet" id="sheet-sleep" role="dialog" aria-label="Sleep timer">
+    <span class="handle"></span>
+    <h2>Sleep timer</h2>
+    <p class="hint" id="sleepStatus" style="margin:-8px 0 16px">The TV turns itself off when the timer ends.</p>
+    <div class="sleep-grid">
+        <button class="key" data-sleep="15">15 min</button>
+        <button class="key" data-sleep="30">30 min</button>
+        <button class="key" data-sleep="45">45 min</button>
+        <button class="key" data-sleep="60">1 hour</button>
+        <button class="key" data-sleep="90">1.5 hours</button>
+        <button class="key" data-sleep="120">2 hours</button>
+    </div>
+    <button class="pill-btn wide danger" id="sleepCancel" data-sleep="0" hidden>Turn off sleep timer</button>
+</div>
+
 <!-- Settings -->
 <div class="sheet" id="sheet-settings" role="dialog" aria-label="Settings">
     <span class="handle"></span>
     <h2>Settings</h2>
     <div class="setting">
-        <div><span class="conn-dot" id="connDot"></span><span id="connText">Not connected</span><div class="sub" id="connSub">TV 192.168.1.106</div></div>
-        <button class="pill-btn" onclick="connectTV()">Reconnect</button>
+        <div><span class="conn-dot" id="connDot"></span><span id="connText">Not connected</span><div class="sub" id="connSub"></div></div>
+        <button class="pill-btn" data-action="reconnect">Reconnect</button>
     </div>
     <div class="setting">
         <label for="speed">Pointer speed</label>
-        <input type="range" id="speed" min="0.5" max="4" step="0.25" oninput="saveSetting('speed', +this.value)">
+        <input type="range" id="speed" min="0.5" max="4" step="0.25" data-setting="speed">
     </div>
     <div class="setting">
         <label for="scrollSpeed">Scroll speed</label>
-        <input type="range" id="scrollSpeed" min="0.25" max="3" step="0.25" oninput="saveSetting('scrollSpeed', +this.value)">
+        <input type="range" id="scrollSpeed" min="0.25" max="3" step="0.25" data-setting="scrollSpeed">
     </div>
     <div class="setting">
         <div><label for="natural">Natural scrolling</label><div class="sub">Content follows your finger</div></div>
-        <label class="switch"><input type="checkbox" id="natural" onchange="saveSetting('natural', this.checked)"><span></span></label>
+        <label class="switch"><input type="checkbox" id="natural" data-setting="natural"><span></span></label>
     </div>
     <div class="setting">
         <div><label for="haptics">Vibration</label><div class="sub">Android only</div></div>
-        <label class="switch"><input type="checkbox" id="haptics" onchange="saveSetting('haptics', this.checked)"><span></span></label>
+        <label class="switch"><input type="checkbox" id="haptics" data-setting="haptics"><span></span></label>
+    </div>
+    <div class="setting">
+        <div>Add to Home Screen<div class="sub" id="installHint">iPhone: Share → Add to Home Screen. Android: ⋮ → Add to Home screen.</div></div>
+        <button class="pill-btn" id="installBtn" data-action="install" hidden>Install</button>
     </div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-
-<script src="js/app.js"></script>
 </body>
 </html>

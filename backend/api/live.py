@@ -1,0 +1,71 @@
+"""/api/tv/ws: one persistent socket per open remote.
+
+Browser -> server (compact text, sent at up to 60 per second):
+    m dx dy     move pointer          s dx dy   scroll
+    c           click                 b NAME    press a remote button
+    t <text>    insert text           d N       delete N characters
+    k           press Enter in the TV's text field
+    p           ping
+
+Server -> browser (JSON):
+    {"type": "status", ...}   live TV status, sent on connect and on every change
+    {"type": "error", "message": "..."}
+    {"type": "pong"}
+"""
+
+import json
+import logging
+
+from ..extensions import sock, status_hub, tv
+from .remote import ALLOWED_BUTTONS
+from .responses import clamp
+
+logger = logging.getLogger(__name__)
+
+
+def handle(msg):
+    """Run one client message. Returns a reply dict or None."""
+    # Text commands keep their spaces, so handle them before splitting.
+    if msg.startswith('t '):
+        tv.insert_text(msg[2:])
+        return None
+    parts = msg.split()
+    kind = parts[0]
+    if kind == 'm':
+        tv.pointer_move(clamp(parts[1], -500, 500), clamp(parts[2], -500, 500))
+    elif kind == 's':
+        tv.pointer_scroll(clamp(parts[1], -200, 200), clamp(parts[2], -200, 200))
+    elif kind == 'c':
+        tv.pointer_click()
+    elif kind == 'b':
+        name = parts[1].upper() if len(parts) > 1 else ''
+        if name not in ALLOWED_BUTTONS:
+            return {'type': 'error', 'message': f'Unknown button: {name}'}
+        tv.button(name)
+    elif kind == 'd':
+        tv.delete_chars(clamp(parts[1], 0, 500))
+    elif kind == 'k':
+        tv.send_enter()
+    elif kind == 'p':
+        return {'type': 'pong'}
+    return None
+
+
+@sock.route('/api/tv/ws')
+def live(ws):
+    client = status_hub.add_client(ws)
+    try:
+        while True:
+            msg = ws.receive()
+            if msg is None:
+                break
+            if not msg.strip():
+                continue
+            try:
+                reply = handle(msg)
+            except Exception as e:
+                reply = {'type': 'error', 'message': str(e) or e.__class__.__name__}
+            if reply:
+                client.send(json.dumps(reply))
+    finally:
+        status_hub.remove_client(ws)

@@ -20,6 +20,7 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 64  # the page loads ~20 JS modules at once; the default backlog of 5 drops some
 
 
 if __name__ == '__main__':
