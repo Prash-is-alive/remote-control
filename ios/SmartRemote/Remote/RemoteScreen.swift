@@ -44,7 +44,7 @@ struct RemoteScreen: View {
             StatusLine()
             ControlCluster()
                 .frame(height: min(220, max(160, size.height * 0.25)))
-            PadPager(dotsPlacement: .top)
+            PadPager(navigation: .dotsAbove)
             BottomBar()
         }
         .padding(.horizontal, 16)
@@ -54,19 +54,29 @@ struct RemoteScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Phone landscape: the pad column is sized to its pad (about 1.2 × its height, so the arrow pad doesn't
+    /// float in empty space) and the controls take the rest. Both columns share one grid: the same top edge,
+    /// a flexible middle, and a 52 pt bottom row (page switch | Back · Apps · Home). The iPhone's own safe area
+    /// is the only side margin.
     private func phoneLandscape(_ size: CGSize) -> some View {
-        let controls = VStack(spacing: 10) {
+        let spacing: CGFloat = 10
+        let bottomRow: CGFloat = 52
+        let vertical: CGFloat = 8
+        let padHeight = size.height - 2 * vertical - bottomRow - spacing
+        let padsWidth = min(max(padHeight * 1.2, 280), (size.width - 20) * 0.52)
+
+        let controls = VStack(spacing: spacing) {
             TopBar()
             StatusLine()
             ControlCluster()
                 .frame(maxHeight: .infinity)
             BottomBar()
+                .frame(height: bottomRow)
         }
-        .frame(width: min(max(280, size.width * 0.4), 380))
+        .frame(maxWidth: .infinity)
 
-        // Dots in the bottom row, level with Back/Apps/Home, so the pad's top edge lines up with the top bar.
-        let pads = PadPager(dotsPlacement: .bottom(rowHeight: 52))
-            .frame(maxWidth: .infinity)
+        let pads = PadPager(navigation: .switcherBelow(rowHeight: bottomRow, spacing: spacing))
+            .frame(width: padsWidth)
 
         return HStack(spacing: 20) {
             if settings.leftHanded {
@@ -77,8 +87,8 @@ struct RemoteScreen: View {
                 pads
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, vertical)
+        .padding(.horizontal, 4)
     }
 
     private func widePortrait(_ size: CGSize) -> some View {
