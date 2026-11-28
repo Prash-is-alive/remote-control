@@ -36,33 +36,38 @@ struct RemoteLiveActivity: Widget {
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
+                // The expanded island is at most 160 pt tall, system margins included: the top row is 36 pt,
+                // the controls 44 pt, and text sizes are capped so a larger Text Size can't push the controls out.
                 DynamicIslandExpandedRegion(.leading) {
-                    TVBadge(isOn: state.isOn)
+                    TVBadge(isOn: state.isOn, side: 36)
                         .padding(.leading, 6)
-                        .padding(.top, 2)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    VolumeReadout(state: state, size: 22)
+                    VolumeReadout(state: state, size: 20)
+                        .frame(height: 36)
                         .padding(.trailing, 8)
-                        .padding(.top, 8)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    VStack(spacing: 1) {
+                    VStack(spacing: 0) {
                         Text(state.title)
-                            .font(.system(.headline, design: .rounded))
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
                             .lineLimit(1)
                             .contentTransition(.opacity)
                         Text(subtitle(state))
-                            .font(.caption)
+                            .font(.system(size: 12))
                             .foregroundStyle(Palette.secondary)
                             .lineLimit(1)
                     }
-                    .padding(.top, 2)
+                    .frame(height: 36)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ControlRow(state: state)
-                        .padding(.top, 10)
-                        .padding(.horizontal, 4)
+                    ControlRow(state: state, side: 44)
+                        .padding(.top, 6)
+                        .padding(.horizontal, 6)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                 }
             } compactLeading: {
                 Image(systemName: "tv.fill")
@@ -93,7 +98,7 @@ private struct LockScreenView: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack(spacing: 12) {
-                TVBadge(isOn: state.isOn)
+                TVBadge(isOn: state.isOn, side: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(state.title)
                         .font(.system(.headline, design: .rounded))
@@ -105,7 +110,7 @@ private struct LockScreenView: View {
                 Spacer(minLength: 8)
                 VolumeReadout(state: state, size: 22)
             }
-            ControlRow(state: state)
+            ControlRow(state: state, side: 48)
         }
         .padding(16)
         .foregroundStyle(.white)
@@ -115,15 +120,16 @@ private struct LockScreenView: View {
 /// A rounded tile with the TV glyph, tinted when the TV is on.
 private struct TVBadge: View {
     let isOn: Bool
+    let side: CGFloat
 
     var body: some View {
         Image(systemName: "tv.fill")
-            .font(.system(size: 17, weight: .semibold))
+            .font(.system(size: side * 0.42, weight: .semibold))
             .foregroundStyle(isOn ? Palette.accent : Palette.secondary)
-            .frame(width: 40, height: 40)
+            .frame(width: side, height: side)
             .background(
                 (isOn ? Palette.accent.opacity(0.2) : Palette.control),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                in: RoundedRectangle(cornerRadius: side * 0.3, style: .continuous)
             )
             .accessibilityLabel(isOn ? "TV on" : "TV off")
     }
@@ -160,14 +166,16 @@ private struct VolumeReadout: View {
 /// Power · [ − | mute | + ] · play/pause. The volume keys share one capsule, like the app's rocker.
 private struct ControlRow: View {
     let state: RemoteActivityAttributes.ContentState
+    /// Height of every control (the round buttons are this wide too).
+    let side: CGFloat
 
     var body: some View {
         HStack(spacing: 10) {
             Button(intent: IslandButtonIntent(.power)) {
                 Image(systemName: "power")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: side * 0.36, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 50, height: 50)
+                    .frame(width: side, height: side)
                     .background(state.isOn ? Palette.power : Palette.accent, in: Circle())
                     .opacity(state.busy ? 0.5 : 1)
             }
@@ -181,16 +189,16 @@ private struct ControlRow: View {
                 divider
                 key(.volumeUp, symbol: "plus")
             }
-            .frame(height: 50)
+            .frame(height: side)
             .background(Palette.control, in: Capsule())
             .opacity(state.isOn ? 1 : 0.4)
 
             Button(intent: IslandButtonIntent(.playPause)) {
                 Image(systemName: state.paused ? "play.fill" : "pause.fill")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: side * 0.36, weight: .bold))
                     .foregroundStyle(.white)
                     .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 50, height: 50)
+                    .frame(width: side, height: side)
                     .background(Palette.control, in: Circle())
             }
             .buttonStyle(.plain)
@@ -200,13 +208,13 @@ private struct ControlRow: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(.white.opacity(0.12)).frame(width: 1, height: 22)
+        Rectangle().fill(.white.opacity(0.12)).frame(width: 1, height: side * 0.45)
     }
 
     private func key(_ action: IslandAction, symbol: String, tint: Color = .white) -> some View {
         Button(intent: IslandButtonIntent(action)) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: side * 0.34, weight: .bold))
                 .foregroundStyle(tint)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
