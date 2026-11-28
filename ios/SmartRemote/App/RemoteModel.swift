@@ -90,6 +90,15 @@ final class RemoteModel {
     // MARK: Status
 
     private func apply(_ new: TVStatus) {
+        let old = status
+        if old.connected != new.connected {
+            record(new.connected ? "connected to the TV" : "disconnected: \(new.lastError?.message ?? "no reason")")
+        } else if old.lastError != new.lastError, let error = new.lastError {
+            record("error: \(error.message)")
+        }
+        if old.power != new.power { record("power: \(new.power?.rawValue ?? "unknown")") }
+        if old.paired != new.paired { record(new.paired ? "paired" : "not paired") }
+        if old.awaitingAllow != new.awaitingAllow, new.awaitingAllow { record("TV showing the Allow prompt") }
         status = new
         let settled = new.connected || new.tvIsOff || !new.configured || (new.configured && !new.paired)
             || new.lastError == .localNetworkDenied || new.lastError == .certificateChanged
@@ -165,6 +174,7 @@ final class RemoteModel {
             configuration = AppSettings.isValidIPv4(host)
                 ? TVConfiguration(host: host, mac: WakeOnLAN.normalizedMAC(settings.tvMAC)) : nil
         }
+        record("configured: \(configuration.map { "\($0.host):\($0.port)" } ?? "no TV")")
         await controller.configure(configuration)
         if configuration != nil { await controller.startMaintaining() }
     }
@@ -193,6 +203,7 @@ final class RemoteModel {
     // MARK: Scene phase
 
     func sceneBecameActive() {
+        record("app became active")
         Task {
             await controller.startMaintaining()
             try? await controller.reconnect()
@@ -203,6 +214,7 @@ final class RemoteModel {
 
     /// iOS suspends the app soon after this; close the sockets cleanly rather than leave them to time out.
     func sceneEnteredBackground() {
+        record("app went to the background")
         HoldRepeat.endAll()
         voice.stop()
         sleepTicker?.cancel()
@@ -212,6 +224,7 @@ final class RemoteModel {
     // MARK: Feedback
 
     func show(_ text: String) {
+        record("message shown: \(text)")
         toast = ToastMessage(text: text)
         toastTask?.cancel()
         toastTask = Task {
@@ -240,6 +253,7 @@ final class RemoteModel {
 
     private func pointerFailed(_ error: TVError) {
         pointerError = error.message
+        record("button error: \(error.message)")
         // One message, not one per touch move.
         guard ContinuousClock.now - lastPointerError > .seconds(3) else { return }
         lastPointerError = .now
@@ -335,26 +349,124 @@ final class RemoteModel {
 
     // MARK: Diagnosis
 
-    private(set) var diagnosing = false
-    private(set) var diagnosis: [String] = []
+    struct SharedFile: Identifiable {
+        let url: URL
+        var id: URL { url }
+    }
 
-    /// Runs the step-by-step check and saves it to Documents/diagnostics.txt (readable from a Mac with
-    /// `xcrun devicectl device copy from … --domain-type appDataContainer`).
+    private(set) var diagnosing = false
+    /// Set when a report is ready: Settings shows the share sheet for it.
+    var diagnosisFile: SharedFile?
+    /// What the app did recently (connections, drops, errors, messages shown), newest last, for the report.
+    @ObservationIgnored private var activity: [String] = []
+
+    func record(_ event: String) {
+        activity.append("\(Date.now.formatted(date: .omitted, time: .standard))  \(event)")
+        if activity.count > 100 { activity.removeFirst(activity.count - 100) }
+    }
+
+    /// Runs the full check, saves it to Documents/diagnostics.txt (also visible in the Files app, and readable
+    /// from a Mac with `xcrun devicectl device copy from … --domain-type appDataContainer`), then offers to share it.
     func runDiagnosis() {
         guard !diagnosing else { return }
         diagnosing = true
         Haptics.tap()
+        record("diagnosis started")
         Task {
-            var lines = await controller.runDiagnostics()
-            if let pointerError { lines.append("Last pointer error shown: \(pointerError)") }
-            diagnosis = lines
+            var lines = await appReport()
+            lines += await controller.runDiagnostics()
+            lines.append("")
+            lines.append("== Recent app activity (newest last)")
+            lines += activity.isEmpty ? ["none"] : activity.map { "  " + $0 }
             let text = lines.joined(separator: "\n") + "\n"
             if let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-                try? text.write(to: folder.appending(path: "diagnostics.txt"), atomically: true, encoding: .utf8)
+                let url = folder.appending(path: "diagnostics.txt")
+                do {
+                    try text.write(to: url, atomically: true, encoding: .utf8)
+                    diagnosisFile = SharedFile(url: url)
+                } catch {
+                    show("Couldn't save the diagnosis")
+                }
             }
             diagnosing = false
-            show("Diagnosis saved")
         }
+    }
+
+    /// App, device, settings and phone-network sections of the report.
+    private func appReport() async -> [String] {
+        var out = ["Smart Remote diagnosis, \(Date.now.formatted(.iso8601))"]
+        let info = Bundle.main.infoDictionary ?? [:]
+        out.append("")
+        out.append("== App and device")
+        out.append("App \(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?")), \(Bundle.main.bundleIdentifier ?? "?")")
+        out.append("iOS \(UIDevice.current.systemVersion) on \(Self.deviceModel()); locale \(Locale.current.identifier); time zone \(TimeZone.current.identifier)")
+        out.append("Low Power Mode: \(ProcessInfo.processInfo.isLowPowerModeEnabled); thermal state: \(ProcessInfo.processInfo.thermalState.rawValue) (0 = nominal)")
+        out.append("App state: \(UIApplication.shared.applicationState == .active ? "active" : "not active")")
+
+        out.append("")
+        out.append("== Settings")
+        out.append("TV address: \(settings.demoMode ? "demo TV" : settings.tvHost.isEmpty ? "not set" : settings.tvHost); MAC: \(settings.tvMAC.isEmpty ? "not set" : settings.tvMAC)")
+        out.append("Pointer speed \(settings.pointerSpeed), scroll speed \(settings.scrollSpeed), natural scrolling \(settings.naturalScrolling), left-handed \(settings.leftHanded), haptics \(settings.haptics), page \(settings.page)")
+        if let timer = sleepTimer {
+            out.append("Sleep timer: \(timer.mode == .onTV ? "on the TV" : "in the app"), \(SleepTimer.format(seconds: timer.remaining())) left")
+        } else {
+            out.append("Sleep timer: off")
+        }
+        let notifications = await UNUserNotificationCenter.current().notificationSettings()
+        out.append("Notifications (sleep-timer reminder): \(Self.describe(notifications.authorizationStatus))")
+        out.append("Banner now: \(banner(at: .now).map { "\($0)" } ?? "none"); now playing: \(nowPlaying)")
+        if let pointerError { out.append("Last button error shown: \(pointerError)") }
+        if let lastWake {
+            out.append("Last wake: direct \(lastWake.unicastSent ? "sent" : "failed"), broadcast \(lastWake.broadcastBlocked ? "blocked" : "sent")")
+        }
+
+        out.append("")
+        out.append("== Phone network")
+        let interfaces = Self.ipv4Interfaces()
+        out.append(interfaces.isEmpty ? "No IPv4 network (Wi-Fi off?)" : interfaces.joined(separator: "; "))
+        out.append("Local Network access: \(status.lastError == .localNetworkDenied ? "DENIED (Settings → Privacy & Security → Local Network)" : "not reported as denied")")
+        return out
+    }
+
+    private static func deviceModel() -> String {
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { buffer in
+            String(decoding: buffer.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+
+    private static func describe(_ status: UNAuthorizationStatus) -> String {
+        switch status {
+        case .authorized: "allowed"
+        case .denied: "denied"
+        case .notDetermined: "not asked yet"
+        case .provisional: "provisional"
+        case .ephemeral: "ephemeral"
+        @unknown default: "unknown"
+        }
+    }
+
+    /// "en0 192.168.1.5/255.255.255.0" for each IPv4 interface except loopback.
+    private static func ipv4Interfaces() -> [String] {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0, let first = list else { return [] }
+        defer { freeifaddrs(list) }
+        var result: [String] = []
+        for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let entry = pointer.pointee
+            guard let addr = entry.ifa_addr, addr.pointee.sa_family == sa_family_t(AF_INET) else { continue }
+            let name = String(cString: entry.ifa_name)
+            guard name != "lo0" else { continue }
+            func text(_ sockaddrPointer: UnsafeMutablePointer<sockaddr>?) -> String {
+                guard let sockaddrPointer else { return "?" }
+                var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                getnameinfo(sockaddrPointer, socklen_t(sockaddrPointer.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST)
+                return String(decoding: host.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+            }
+            result.append("\(name) \(text(addr))/\(text(entry.ifa_netmask))")
+        }
+        return result
     }
 
     // MARK: Pairing

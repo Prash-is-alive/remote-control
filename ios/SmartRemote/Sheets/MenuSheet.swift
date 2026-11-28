@@ -45,6 +45,7 @@ struct MenuSheet: View {
         .init(label: "Haptics", keywords: "vibration buzz feedback", destination: .settings),
         .init(label: "TV pairing", keywords: "pair unpair pairing forget remove key allow reset disconnect new tv", destination: .settings),
         .init(label: "Local Network access", keywords: "permission privacy", destination: .settings),
+        .init(label: "Run diagnosis", keywords: "diagnostics debug log report problem help support", destination: .settings),
     ]
 
     private var groups: [[Row]] {
