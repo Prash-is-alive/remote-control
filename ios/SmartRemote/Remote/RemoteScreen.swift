@@ -44,7 +44,7 @@ struct RemoteScreen: View {
             StatusLine()
             ControlCluster()
                 .frame(height: min(220, max(160, size.height * 0.25)))
-            PadPager(showsDots: true)
+            PadPager(dotsPlacement: .top)
             BottomBar()
         }
         .padding(.horizontal, 16)
@@ -64,7 +64,8 @@ struct RemoteScreen: View {
         }
         .frame(width: min(max(280, size.width * 0.4), 380))
 
-        let pads = PadPager(showsDots: true)
+        // Dots in the bottom row, level with Back/Apps/Home, so the pad's top edge lines up with the top bar.
+        let pads = PadPager(dotsPlacement: .bottom(rowHeight: 52))
             .frame(maxWidth: .infinity)
 
         return HStack(spacing: 20) {

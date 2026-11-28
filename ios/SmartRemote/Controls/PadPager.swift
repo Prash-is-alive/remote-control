@@ -7,7 +7,15 @@ import SwiftUI
 /// rubber-bands past the last page, and on release projects the flick's momentum to pick the page, then
 /// hands its velocity to a critically damped spring.
 struct PadPager: View {
-    let showsDots: Bool
+    enum DotsPlacement {
+        /// Above the pads (phone portrait).
+        case top
+        /// Below the pads in a row of this height, so they line up with the bottom bar beside them
+        /// (phone landscape, like the web app's grid).
+        case bottom(rowHeight: CGFloat)
+    }
+
+    var dotsPlacement: DotsPlacement = .top
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drag: CGFloat = 0
@@ -15,9 +23,24 @@ struct PadPager: View {
     private let pageCount = 2
 
     var body: some View {
-        VStack(spacing: 6) {
-            if showsDots { dots }
-            GeometryReader { proxy in
+        VStack(spacing: rowSpacing) {
+            if case .top = dotsPlacement { dots }
+            pages
+            if case .bottom(let height) = dotsPlacement {
+                dots.frame(height: height)
+            }
+        }
+    }
+
+    /// Bottom placement uses the landscape column's spacing (10), so the pad's bottom edge lines up with the
+    /// controls beside it.
+    private var rowSpacing: CGFloat {
+        if case .bottom = dotsPlacement { return 10 }
+        return 6
+    }
+
+    private var pages: some View {
+        GeometryReader { proxy in
                 let width = proxy.size.width
                 HStack(spacing: gap) {
                     TouchpadCard(showsPageButton: true) { go(to: 1) }
@@ -27,9 +50,8 @@ struct PadPager: View {
                 }
                 .offset(x: -CGFloat(page) * (width + gap) + drag)
                 .frame(width: width, alignment: .leading)
-            }
-            .clipped()
         }
+        .clipped()
     }
 
     private var page: Int { min(max(settings.page, 0), pageCount - 1) }

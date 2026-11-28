@@ -13,7 +13,7 @@ struct TouchpadCard: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.pad)
+            RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Theme.pad)
             TouchSurface(model: model, settings: settings, onFirstTouch: { used = true })
             Text("Drag to move · Tap to click\nTwo fingers to scroll\nTwo-finger tap = Back")
                 .font(.footnote)
@@ -30,7 +30,7 @@ struct TouchpadCard: View {
             }
             .padding(12)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Touchpad")
     }

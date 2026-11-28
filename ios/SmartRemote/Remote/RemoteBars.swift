@@ -54,6 +54,12 @@ struct TopBar: View {
 struct StatusLine: View {
     @Environment(RemoteModel.self) private var model
 
+    /// One line replaces another without the two ever overlapping: the old one fades out quickly, the new one
+    /// fades in just after.
+    static let swap = AnyTransition.asymmetric(
+        insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.1)),
+        removal: .opacity.animation(.easeIn(duration: 0.1)))
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
             Group {
@@ -69,14 +75,14 @@ struct StatusLine: View {
                         .frame(maxWidth: .infinity, minHeight: 30)
                         .background(Theme.cardPress, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .id(toast.id)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        .transition(Self.swap)
                         .accessibilityAddTraits(.updatesFrequently)
                 } else if let banner = model.banner(at: context.date) {
                     BannerView(banner: banner, action: model.retry)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(Self.swap)
                 } else {
                     NowBar()
-                        .transition(.opacity)
+                        .transition(Self.swap)
                 }
             }
             .animation(Theme.moveSpring, value: model.banner(at: context.date))
