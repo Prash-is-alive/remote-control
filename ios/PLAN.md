@@ -266,7 +266,17 @@ re-subscribe. iOS gives no reliable background socket time, so nothing tries to 
 10. `App: scene phase, local network handling, discovery`
 11. `README: iOS app section`
 
-## 9. Questions before the build-out
+## 9. Decisions (answered 2026-11-28)
+
+- **Cert pinning:** pin on first successful pairing (default). If the TV's certificate changes, Settings offers
+  "Trust the TV's new certificate" (clears the pin and re-pins on the next connect), so a firmware update
+  doesn't force an unpair.
+- **Bundle ID:** `org.prash-is-alive.SmartRemote`.
+- **Orientation:** iPhone portrait **and landscape** (landscape mirrors the web app's phone-landscape grid:
+  controls in a column beside the pads, side chosen by the left-handed setting), iPad all orientations.
+- **Sleep timer:** probe for a TV-side timer, verify by reading it back, otherwise the in-app fallback.
+
+## 9a. Original questions
 
 - **Q1. Cert pinning:** pin the TV's certificate on first pairing (safer; after a firmware update that changes
   the cert you'd have to unpair and pair again) or accept any cert from the configured IP (matches the backend)?

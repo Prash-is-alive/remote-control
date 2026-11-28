@@ -36,3 +36,11 @@ data/*
 # Claude Code skills (installed locally with `npx skills add`)
 .claude/
 skills-lock.json
+
+# iOS / Swift build products
+ios/Packages/TVKit/.build/
+ios/Packages/TVKit/.swiftpm/
+xcuserdata/
+*.xcuserstate
+ios/build/
+ios/DerivedData/
