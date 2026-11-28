@@ -161,11 +161,25 @@ public actor PointerSocket {
 }
 
 /// Socket path from a `getPointerInputSocket` reply.
-public func pointerSocketURL(from payload: JSONValue) throws -> URL {
-    guard let path = payload["socketPath"]?.stringValue, let url = URL(string: path),
-        let scheme = url.scheme?.lowercased(), scheme == "ws" || scheme == "wss"
+///
+/// Some webOS versions (seen on webOS 4.1) build the path from the `Host:` header of the main connection.
+/// Network.framework sends that header without the port, so the TV answers e.g.
+/// `wss://192.168.1.106/resources/…/netinput.pointer.sock`: port 443, where nothing listens. When the port is
+/// missing, the main connection's port is used (or the webOS default for the scheme: 3001 wss, 3000 ws).
+public func pointerSocketURL(from payload: JSONValue, mainPort: Int? = nil, mainSecure: Bool = true) throws -> URL {
+    guard let path = payload["socketPath"]?.stringValue, var components = URLComponents(string: path),
+        let scheme = components.scheme?.lowercased(), scheme == "ws" || scheme == "wss"
     else {
         throw TVError.tv("The TV didn't provide a pointer socket")
     }
+    if components.port == nil {
+        let secure = scheme == "wss"
+        if let mainPort, secure == mainSecure {
+            components.port = mainPort
+        } else {
+            components.port = secure ? 3001 : 3000
+        }
+    }
+    guard let url = components.url else { throw TVError.tv("The TV didn't provide a pointer socket") }
     return url
 }

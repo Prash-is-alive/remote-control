@@ -111,7 +111,11 @@ public actor TVController {
         self.connection = connection
         pointer = PointerSocket(
             connector: connector,
-            socketURL: { try pointerSocketURL(from: try await connection.request("com.webos.service.networkinput/getPointerInputSocket")) },
+            socketURL: { [port = newConfiguration.port, secure = newConfiguration.secure] in
+                try pointerSocketURL(
+                    from: try await connection.request("com.webos.service.networkinput/getPointerInputSocket"),
+                    mainPort: port, mainSecure: secure)
+            },
             trust: { await connection.currentTrust() })
         icons = IconLoader(trust: await connection.currentTrust())
         await connection.subscribe("audio/getVolume")
@@ -442,9 +446,12 @@ public actor TVController {
             add("getPointerInputSocket FAILED: \(PointerSocket.detail(error))")
             return log + (await pointer?.events ?? []).map { "event: " + $0 }
         }
-        guard let url = try? pointerSocketURL(from: reply) else {
+        guard let url = try? pointerSocketURL(from: reply, mainPort: configuration.port, mainSecure: configuration.secure) else {
             add("socketPath missing or not a ws/wss URL")
             return log
+        }
+        if reply["socketPath"]?.stringValue.flatMap({ URLComponents(string: $0)?.port }) == nil {
+            add("TV left out the port; using \(url.port.map(String.init) ?? "?")")
         }
         add("Pointer URL: scheme=\(url.scheme ?? "?") host=\(url.host ?? "?") port=\(url.port.map(String.init) ?? "default") path=\(url.path)")
 

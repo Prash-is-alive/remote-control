@@ -93,6 +93,17 @@ struct ProtocolTests {
         #expect(throws: TVError.self) { try pointerSocketURL(from: [:]) }
     }
 
+    @Test func `a pointer path without a port gets the main socket's port (webOS 4.1)`() throws {
+        // Exactly what the user's VS43UWA2A (webOS 4.1) answered.
+        let reply: JSONValue = ["returnValue": true, "socketPath": "wss://192.168.1.106/resources/56be4a80811c7912313eefcfc485c72250744e76/netinput.pointer.sock"]
+        let url = try pointerSocketURL(from: reply, mainPort: 3001, mainSecure: true)
+        #expect(url.absoluteString == "wss://192.168.1.106:3001/resources/56be4a80811c7912313eefcfc485c72250744e76/netinput.pointer.sock")
+        #expect(try pointerSocketURL(from: ["socketPath": "ws://10.0.0.2/p"], mainPort: 3001, mainSecure: true).port == 3000)
+        #expect(try pointerSocketURL(from: ["socketPath": "ws://127.0.0.1/p"], mainPort: 51234, mainSecure: false).port == 51234)
+        // A port the TV did give is kept.
+        #expect(try pointerSocketURL(from: ["socketPath": "wss://10.0.0.2:3443/p"], mainPort: 3001).port == 3443)
+    }
+
     @Test func `configuration builds the TV URL, IPv6 included`() {
         #expect(SSAPConfiguration(host: "192.168.1.106").url.absoluteString == "wss://192.168.1.106:3001/")
         #expect(SSAPConfiguration(host: "127.0.0.1", port: 3000, secure: false).url.absoluteString == "ws://127.0.0.1:3000/")
