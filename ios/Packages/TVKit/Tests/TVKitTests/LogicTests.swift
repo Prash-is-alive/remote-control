@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TVKit
+import TVKitFake
 
 // Ports of tests/test_youtube.py
 @Suite("YouTube links")
@@ -317,5 +318,46 @@ struct TVInfoTests {
         await #expect(throws: TVError.self) {
             try await Self.gather(failing: ["com.webos.service.update/getCurrentSWInformation"])
         }
+    }
+}
+
+@Suite("Discovery")
+struct DiscoveryTests {
+    @Test func `a /24 scans 253 hosts, not the phone itself`() {
+        let hosts = TVDiscovery.subnetHosts(ip: "192.168.1.102", netmask: "255.255.255.0")
+        #expect(hosts.count == 253)
+        #expect(hosts.first == "192.168.1.1")
+        #expect(hosts.last == "192.168.1.254")
+        #expect(hosts.contains("192.168.1.106"))
+        #expect(!hosts.contains("192.168.1.102"))
+    }
+
+    @Test func `a /22 is scanned, anything bigger or link-local is not`() {
+        #expect(TVDiscovery.subnetHosts(ip: "10.0.1.5", netmask: "255.255.252.0").count == 1021)
+        #expect(TVDiscovery.subnetHosts(ip: "10.0.1.5", netmask: "255.255.0.0").isEmpty)
+        #expect(TVDiscovery.subnetHosts(ip: "169.254.3.4", netmask: "255.255.0.0").isEmpty)
+        #expect(TVDiscovery.subnetHosts(ip: "nope", netmask: "255.255.255.0").isEmpty)
+    }
+
+    @Test func `the TV's UPnP description gives its name and model`() throws {
+        let xml = """
+            <?xml version="1.0"?><root><device><deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType>
+            <friendlyName>webOS TV VS43UWA2A</friendlyName><manufacturer>LG Electronics</manufacturer>
+            <modelName>LG Smart TV</modelName><modelNumber>VS43UWA2A</modelNumber></device></root>
+            """
+        let description = try #require(TVDiscovery.parseDescription(xml))
+        #expect(description.name == "webOS TV VS43UWA2A")
+        #expect(description.model == "VS43UWA2A")
+        #expect(TVDiscovery.parseDescription("<root></root>") == nil)
+    }
+
+    @Test func `the scan finds a listener on loopback-reachable hosts only`() async throws {
+        // There's no subnet to scan in a test, so check the probe it is built on.
+        let tv = try await FakeTV.start()
+        defer { tv.stop() }
+        #expect(await TVDiscovery.isReachable(host: "127.0.0.1", port: tv.port, timeout: .seconds(1)) == .reachable)
+        tv.stop()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(await TVDiscovery.isReachable(host: "127.0.0.1", port: tv.port, timeout: .seconds(1)) == .unreachable)
     }
 }

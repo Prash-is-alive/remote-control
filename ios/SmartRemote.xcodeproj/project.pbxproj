@@ -7,10 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000003 /* TVKit in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000003 /* TVKit */; };
-		A10000000000000000000004 /* TVKitFake in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000004 /* TVKitFake */; };
 		A10000000000000000000001 /* TVKit in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000001 /* TVKit */; };
 		A10000000000000000000002 /* TVKitFake in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000002 /* TVKitFake */; };
+		A10000000000000000000003 /* TVKit in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000003 /* TVKit */; };
+		A10000000000000000000004 /* TVKitFake in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000004 /* TVKitFake */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,8 +32,16 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A40000000000000000000001 /* SmartRemote */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SmartRemote; sourceTree = "<group>"; };
-		A40000000000000000000002 /* SmartRemoteTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SmartRemoteTests; sourceTree = "<group>"; };
+		A40000000000000000000001 /* SmartRemote */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SmartRemote;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000002 /* SmartRemoteTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SmartRemoteTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -289,7 +297,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = M9HCYFLRH6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -320,7 +328,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = M9HCYFLRH6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Info.plist;

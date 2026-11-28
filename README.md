@@ -34,8 +34,8 @@ ios/
    If Xcode says the bundle ID is taken, change `org.prash-is-alive.SmartRemote` to something unique.
 3. Plug in the iPhone (enable **Developer Mode** on it when asked), pick it as the run destination and press Run.
    With a free account, trust the developer on the phone first (Settings → General → VPN & Device Management).
-4. On first launch, allow **Local Network** access. Then pick your TV under "TVs on this network" (TVs from 2019 on
-   that advertise AirPlay show up) or type its IP, tap **Pair**, and choose **Allow** on the TV within 60 seconds.
+4. On first launch, allow **Local Network** access. Then pick your TV under "TVs on this network" (the app scans
+   the Wi-Fi subnet for webOS TVs, which takes a few seconds) or type its IP, tap **Pair**, and choose **Allow** on the TV within 60 seconds.
    The pairing key goes into the iPhone's Keychain, and the TV's MAC address (for power on) is read from the TV.
 
 No TV nearby? **Try the demo TV** on the setup screen (or Settings → Demo TV) runs a pretend TV inside the app.
@@ -71,7 +71,7 @@ the fake TV. None of them needs a TV.
 | **Sleep timer** | iOS suspends apps in the background, so the phone can't keep a countdown running like the Mac did. The app first tries to set the TV's own sleep timer and keeps it only if the TV confirms the setting. That uses an undocumented setting, so expect most TVs to refuse it. Otherwise the app runs the timer while it's open, sends a notification when time is up, and turns the TV off if you open it within 10 minutes of that. |
 | **Status when opening** | The backend stayed connected all the time; the app connects when it opens (about a second) and disconnects in the background. |
 | **One pairing per phone** | Every iPhone pairs on its own (one Allow on the TV each) and has its own sleep timer. |
-| **Discovery** | Bonjour finds TVs that advertise AirPlay. SSDP (multicast) needs the same entitlement as above. Otherwise type the IP. |
+| **Discovery** | LG's own discovery (SSDP) is multicast and needs the same entitlement, so the app scans the Wi-Fi subnet for the webOS port instead (unicast, about 6 s on a /24; skipped on networks bigger than /22) and also listens for AirPlay over Bonjour. If neither finds the TV, type its IP. |
 | **TV certificate** | The TV's self-signed certificate is pinned when you pair. If a firmware update changes it, Settings offers "Trust the TV's new certificate". |
 | **No HTTP API** | The `/api/...` endpoints (curl, scripts) only exist in the backend. |
 

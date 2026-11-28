@@ -220,7 +220,7 @@ re-subscribe. iOS gives no reliable background socket time, so nothing tries to 
 | HTTP API under `/api/*` (usable from curl, scripts, other devices) | Gone. App Intents / Shortcuts could replace it later (not in scope) |
 | Icon proxy + cache shared by all clients | Per-device in-memory + URLCache |
 | Rotating log file, `service.sh status` | OSLog (`Logger(subsystem:)`), visible in Console.app |
-| SSDP discovery (not implemented in the backend either) | Not done: M-SEARCH is multicast and needs the same entitlement. Bonjour (`_airplay._tcp`, LG models with AirPlay, 2019+) is used instead, plus manual IP |
+| SSDP discovery (not implemented in the backend either) | Not done: M-SEARCH is multicast and needs the same entitlement, and webOS 4.1 ignores a unicast M-SEARCH. Instead: a unicast TCP scan of the subnet for port 3001, named from the UPnP description on port 1576, plus Bonjour (`_airplay._tcp`), plus manual IP |
 | "Add to Home Screen", web keyboard shortcuts | Not applicable. iPad hardware-keyboard shortcuts (arrows, Enter, ⌫, H, M, ±, digits) via `.onKeyPress` if cheap |
 
 ## 6. Tests (Swift Testing, TVKit)
