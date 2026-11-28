@@ -228,7 +228,14 @@ public final class FakeTV: Sendable {
 
         switch type {
         case "register":
-            lock.withLock { $0.state.registrations.append(message) }
+            let off = lock.withLock { s in
+                s.state.registrations.append(message)
+                return s.state.power == "Power Off"
+            }
+            if off {
+                connection.cancel()  // a TV that is off doesn't answer
+                return
+            }
             register(id: id, payload: payload, on: connection)
         case "subscribe":
             lock.withLock { $0.state.subscriptions[uri, default: []].append(id) }
@@ -246,6 +253,9 @@ public final class FakeTV: Sendable {
                 reply(["id": .string(id), "type": "error", "error": .string(error.text), "payload": [:]], on: connection)
             }
             pushAll()
+            if uri == "system/turnOff" {
+                after(.milliseconds(300)) { self.closeAllConnections() }  // the TV leaves the network
+            }
         default:
             break
         }

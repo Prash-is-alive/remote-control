@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Only use this once Apple has granted the multicast entitlement to your team
+     (https://developer.apple.com/contact/request/networking-multicast). Then set
+     CODE_SIGN_ENTITLEMENTS = Config/Multicast.entitlements on the SmartRemote target.
+     With it, Wake-on-LAN broadcasts work on a device; without it the app falls back to unicast. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.networking.multicast</key>
+	<true/>
+</dict>
+</plist>

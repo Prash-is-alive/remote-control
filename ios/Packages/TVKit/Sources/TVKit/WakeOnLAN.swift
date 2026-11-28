@@ -82,9 +82,21 @@ public struct WakeReport: Sendable, Equatable {
         public let isBroadcast: Bool
         /// nil on success, otherwise the `errno` text.
         public let error: String?
+
+        public init(destination: String, port: UInt16, isBroadcast: Bool, error: String?) {
+            self.destination = destination
+            self.port = port
+            self.isBroadcast = isBroadcast
+            self.error = error
+        }
     }
 
-    public var attempts: [Attempt] = []
+    public var attempts: [Attempt]
+
+    public init(attempts: [Attempt] = []) {
+        self.attempts = attempts
+    }
+
     public var unicastSent: Bool { attempts.contains { !$0.isBroadcast && $0.error == nil } }
     public var broadcastSent: Bool { attempts.contains { $0.isBroadcast && $0.error == nil } }
     /// Broadcast was refused by the OS (no multicast entitlement on a real device).
