@@ -32,6 +32,8 @@ struct ToastMessage: Equatable, Identifiable {
 /// App state and every user intent. Views read it and call its methods; it talks to `TVController`.
 @Observable
 final class RemoteModel {
+    /// One model for the app and for the island's buttons, which may wake the app in the background.
+    static let shared = RemoteModel()
     static let tvOffMessage = "The TV is off · press power to turn it on"
     static let showSpinnerAfter: TimeInterval = 0.7
     static let giveUpAfter: TimeInterval = 8
@@ -61,6 +63,11 @@ final class RemoteModel {
     @ObservationIgnored private var lastPointerError = ContinuousClock.now - .seconds(10)
     @ObservationIgnored private let log = Logger(subsystem: "SmartRemote", category: "model")
     @ObservationIgnored let pointer: PointerQueue
+    @ObservationIgnored let island = LiveIsland()
+    /// What the island's play/pause button sent last (the TV doesn't report it).
+    @ObservationIgnored private var islandPaused = false
+    /// Island button presses in progress; the last one to finish closes the sockets if the app is in the background.
+    @ObservationIgnored private var islandActions = 0
 
     convenience init() {
         self.init(settings: AppSettings(), store: KeychainPairingStore())
@@ -78,13 +85,17 @@ final class RemoteModel {
 
     func start() {
         guard statusTask == nil else { return }
+        startStatusUpdates()
+        Task { await applyConfiguration() }
+    }
+
+    private func startStatusUpdates() {
         let updates = controller.statusUpdates
         statusTask = Task { [weak self] in
             for await status in updates {
                 self?.apply(status)
             }
         }
-        Task { await applyConfiguration() }
     }
 
     // MARK: Status
@@ -115,6 +126,9 @@ final class RemoteModel {
             settings.tvMAC = mac
             Task { await applyConfiguration() }
         }
+        // Only while the app is open: going to the background closes the sockets, and the island should
+        // keep showing what was on the TV, not "Not connected".
+        if UIApplication.shared.applicationState == .active { refreshIsland() }
     }
 
     var tvIsOff: Bool { status.tvIsOff }
@@ -213,6 +227,7 @@ final class RemoteModel {
         }
         checkSleepTimer()
         startSleepTicker()
+        refreshIsland()
     }
 
     /// iOS suspends the app soon after this; close the sockets cleanly rather than leave them to time out.
@@ -222,6 +237,88 @@ final class RemoteModel {
         voice.stop()
         sleepTicker?.cancel()
         Task { await controller.stopMaintaining() }
+    }
+
+    // MARK: Dynamic Island
+
+    /// What the island shows for the current status.
+    var islandState: LiveIsland.State {
+        let title: String
+        let detail: String
+        let on = status.connected && status.power != .off
+        if status.power == .off {
+            title = "TV is off"
+            detail = "Press power to turn it on"
+        } else if !status.connected {
+            title = status.paired ? "Not connected" : "Not paired"
+            detail = "Tap to open Remote"
+        } else {
+            title = status.appTitle ?? (status.appID == nil ? "Home screen" : "TV")
+            detail = "On your TV"
+        }
+        return LiveIsland.State(
+            title: title, detail: detail, isOn: on, volume: on ? status.volume : nil,
+            muted: status.muted ?? false, paused: islandPaused
+        )
+    }
+
+    /// Starts or updates the island (app in the foreground), or ends it when no TV is set up.
+    func refreshIsland() {
+        guard settings.isConfigured else {
+            island.end()
+            return
+        }
+        island.show(islandState, tvName: "TV")
+    }
+
+    /// A button in the island or on the Lock Screen. Usually runs with the app in the background (iOS wakes
+    /// it for this): the island updates at once, then the TV is reached, then the island shows the TV's answer.
+    func performIslandAction(_ action: IslandAction) async {
+        guard settings.isConfigured else { return }
+        islandActions += 1
+        record("island: \(action.label)")
+        if statusTask == nil { startStatusUpdates() }
+        if await controller.currentConfiguration == nil {
+            await applyConfiguration()  // the app was launched just for this press
+        } else {
+            await controller.startMaintaining()
+        }
+
+        var guess = island.state ?? islandState
+        switch action {
+        case .power: guess.busy = true
+        case .volumeUp: guess.volume = guess.volume.map { min($0 + 1, 100) }; guess.muted = false
+        case .volumeDown: guess.volume = guess.volume.map { max($0 - 1, 0) }; guess.muted = false
+        case .mute: guess.muted.toggle()
+        case .playPause: guess.paused.toggle()
+        }
+        await island.set(guess)
+
+        do {
+            if action != .power, !status.connected { try await controller.reconnect() }
+            switch action {
+            case .power:
+                if try await controller.togglePower().turningOn {
+                    for _ in 0..<24 where !status.connected { try? await Task.sleep(for: .milliseconds(500)) }
+                }
+            case .volumeUp: try await controller.press(.volumeUp)
+            case .volumeDown: try await controller.press(.volumeDown)
+            case .mute: try await controller.press(.mute)
+            case .playPause:
+                try await controller.press(guess.paused ? .pause : .play)
+                islandPaused = guess.paused
+            }
+            // Let the volume and foreground-app subscriptions report the result.
+            try? await Task.sleep(for: .milliseconds(400))
+        } catch {
+            record("island button failed: \(TVError(error).message)")
+        }
+
+        await island.set(islandState)
+        islandActions -= 1
+        if islandActions == 0, UIApplication.shared.applicationState != .active {
+            await controller.stopMaintaining()  // the app is suspended again soon; don't leave a stale socket
+        }
     }
 
     // MARK: Feedback

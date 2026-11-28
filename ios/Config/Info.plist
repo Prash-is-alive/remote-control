@@ -39,6 +39,8 @@
 	<string>Smart Remote connects to your LG TV on your home Wi-Fi to control it.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Voice input listens for what to type on the TV.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Voice input turns what you say into text for the TV's search box.</string>
 	<key>UIApplicationSceneManifest</key>

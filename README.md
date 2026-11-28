@@ -23,6 +23,8 @@ ios/
 ├── SmartRemote.xcodeproj      open this in Xcode (no xcodegen or other tools needed)
 ├── SmartRemote/               the SwiftUI app (iOS 17+, Swift 6)
 ├── SmartRemoteTests/          tests that run inside the app (Keychain, App Transport Security)
+├── SmartRemoteWidgets/        widget extension: the Live Activity in the Dynamic Island and on the Lock Screen
+├── Shared/                    code in both the app and the extension (activity state, island button intent)
 ├── Config/                    Info.plist, Multicast.entitlements (for later, see below)
 └── Packages/TVKit/            networking and LG protocol, no UI; TVKitFake is an in-process fake TV
 ```
@@ -30,13 +32,19 @@ ios/
 ### Run it on your iPhone
 
 1. Open `ios/SmartRemote.xcodeproj` in Xcode 26 or later.
-2. Select the **SmartRemote** target → **Signing & Capabilities** → choose your **Team**. A free Apple ID works.
+2. Select the **SmartRemote** and **SmartRemoteWidgets** targets → **Signing & Capabilities** → choose your **Team**. A free Apple ID works.
    If Xcode says the bundle ID is taken, change `org.prash-is-alive.SmartRemote` to something unique.
 3. Plug in the iPhone (enable **Developer Mode** on it when asked), pick it as the run destination and press Run.
    With a free account, trust the developer on the phone first (Settings → General → VPN & Device Management).
 4. On first launch, allow **Local Network** access. Then pick your TV under "TVs on this network" (the app scans
    the Wi-Fi subnet for webOS TVs, which takes a few seconds) or type its IP, tap **Pair**, and choose **Allow** on the TV within 60 seconds.
    The pairing key goes into the iPhone's Keychain, and the TV's MAC address (for power on) is read from the TV.
+
+**Dynamic Island.** Once a TV is set up, leaving the app (swipe up to the Home Screen) moves the remote into the
+Dynamic Island, and onto the Lock Screen. It shows what's on the TV and the volume; tap it to open the app, or touch
+and hold it for power, volume −, mute, volume + and play/pause. Those buttons run in the app, which iOS wakes in the
+background for each press. The TV doesn't report play/pause state, so that button shows what it sent last. iOS ends a
+Live Activity after about 8 hours; opening the app starts it again.
 
 No TV nearby? **Try the demo TV** on the setup screen (or Settings → Demo TV) runs a pretend TV inside the app.
 

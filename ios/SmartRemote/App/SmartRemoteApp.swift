@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct SmartRemoteApp: App {
-    @State private var model = RemoteModel()
+    @State private var model = RemoteModel.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
