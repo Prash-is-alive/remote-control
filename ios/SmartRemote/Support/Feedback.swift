@@ -3,71 +3,24 @@ import UIKit
 
 /// Haptics, fired on the same frame as the visual change they belong to. Off when the user turns
 /// "Haptics" off in Settings.
-///
-/// Uses the view-anchored generators (iOS 17.5+, the replacement for the plain initialisers), prepared ahead
-/// so the first tap isn't late or dropped. iOS only plays these when Settings → Sounds & Haptics →
-/// System Haptics is on; apps can't read that setting, so Settings in the app has a "Test haptics" button.
 enum Haptics {
     nonisolated(unsafe) static var enabled = true
-
-    private static var anchor: UIView?
-    private static var tapGenerator: UIImpactFeedbackGenerator?
-    private static var heavyGenerator: UIImpactFeedbackGenerator?
-    private static var grabGenerator: UIImpactFeedbackGenerator?
-    private static var selectionGenerator: UISelectionFeedbackGenerator?
-    private static var notificationGenerator: UINotificationFeedbackGenerator?
-
-    /// The key window's root view, which the generators are attached to.
-    private static func currentAnchor() -> UIView? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow)?.rootViewController?.view
-    }
-
-    /// (Re)creates the generators when the window changes.
-    private static func ensureGenerators() {
-        let view = currentAnchor()
-        guard tapGenerator == nil || view !== anchor else { return }
-        anchor = view
-        if #available(iOS 17.5, *), let view {
-            tapGenerator = UIImpactFeedbackGenerator(style: .medium, view: view)
-            heavyGenerator = UIImpactFeedbackGenerator(style: .heavy, view: view)
-            grabGenerator = UIImpactFeedbackGenerator(style: .rigid, view: view)
-            selectionGenerator = UISelectionFeedbackGenerator(view: view)
-            notificationGenerator = UINotificationFeedbackGenerator(view: view)
-        } else {
-            tapGenerator = UIImpactFeedbackGenerator(style: .medium)
-            heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
-            grabGenerator = UIImpactFeedbackGenerator(style: .rigid)
-            selectionGenerator = UISelectionFeedbackGenerator()
-            notificationGenerator = UINotificationFeedbackGenerator()
-        }
-        prepare()
-    }
-
-    /// Wake the Taptic Engine so the next feedback plays at once (call when touches begin, or on appear).
-    static func prepare() {
-        tapGenerator?.prepare()
-        selectionGenerator?.prepare()
-    }
-
-    private static func play(_ body: () -> Void) {
-        guard enabled else { return }
-        ensureGenerators()
-        body()
-    }
+    private static let light = UIImpactFeedbackGenerator(style: .light)
+    private static let medium = UIImpactFeedbackGenerator(style: .medium)
+    private static let rigid = UIImpactFeedbackGenerator(style: .rigid)
+    private static let selection = UISelectionFeedbackGenerator()
+    private static let notification = UINotificationFeedbackGenerator()
 
     /// A button press.
-    static func tap() { play { tapGenerator?.impactOccurred(intensity: 0.8); tapGenerator?.prepare() } }
+    static func tap() { if enabled { light.impactOccurred() } }
     /// Power and other weighty presses.
-    static func heavy() { play { heavyGenerator?.impactOccurred() } }
-    /// Detents: every 10 volume steps, page changes.
-    static func tick() { play { selectionGenerator?.selectionChanged(); selectionGenerator?.prepare() } }
+    static func heavy() { if enabled { medium.impactOccurred() } }
+    /// Detents: every 10 volume steps, the first move of a slide.
+    static func tick() { if enabled { selection.selectionChanged() } }
     /// A drag starting (volume slider, scroll strip).
-    static func grab() { play { grabGenerator?.impactOccurred(intensity: 0.8) } }
-    static func success() { play { notificationGenerator?.notificationOccurred(.success) } }
-    static func warning() { play { notificationGenerator?.notificationOccurred(.warning) } }
+    static func grab() { if enabled { rigid.impactOccurred(intensity: 0.6) } }
+    static func success() { if enabled { notification.notificationOccurred(.success) } }
+    static func warning() { if enabled { notification.notificationOccurred(.warning) } }
 }
 
 /// Press-and-hold repeat shared by every repeating control (port of `holdRepeat` in `controls/buttons.js`):

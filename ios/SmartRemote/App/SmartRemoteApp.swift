@@ -15,9 +15,7 @@ struct SmartRemoteApp: App {
                 .onAppear { model.start() }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
-                    case .active:
-                        model.sceneBecameActive()
-                        Haptics.prepare()
+                    case .active: model.sceneBecameActive()
                     case .background: model.sceneEnteredBackground()
                     default: break
                     }
