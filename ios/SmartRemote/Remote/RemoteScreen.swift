@@ -54,15 +54,14 @@ struct RemoteScreen: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Phone landscape: the pad column is sized to its pad (about 1.2 × its height, so the arrow pad doesn't
-    /// float in empty space) and the controls take the rest. Both columns share one grid: the same top edge,
-    /// a flexible middle, and a 52 pt bottom row (page switch | Back · Apps · Home). The iPhone's own safe area
-    /// is the only side margin.
+    /// Phone landscape: the pad runs the full height, from the top bar's top edge to the bottom bar's bottom
+    /// edge, and its column is sized to it (about 1.2 x its height, so the arrow pad doesn't float in empty
+    /// space); the controls take the rest. Pages switch with the pads' corner buttons, as in portrait. The
+    /// iPhone's own safe area is the only side margin.
     private func phoneLandscape(_ size: CGSize) -> some View {
         let spacing: CGFloat = 10
-        let bottomRow: CGFloat = 52
         let vertical: CGFloat = 8
-        let padHeight = size.height - 2 * vertical - bottomRow - spacing
+        let padHeight = size.height - 2 * vertical
         let padsWidth = min(max(padHeight * 1.2, 280), (size.width - 20) * 0.52)
 
         let controls = VStack(spacing: spacing) {
@@ -71,11 +70,11 @@ struct RemoteScreen: View {
             ControlCluster()
                 .frame(maxHeight: .infinity)
             BottomBar()
-                .frame(height: bottomRow)
+                .frame(height: 52)
         }
         .frame(maxWidth: .infinity)
 
-        let pads = PadPager(navigation: .switcherBelow(rowHeight: bottomRow, spacing: spacing))
+        let pads = PadPager(navigation: .cornerButtons)
             .frame(width: padsWidth)
 
         return HStack(spacing: 20) {

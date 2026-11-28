@@ -3,23 +3,20 @@ import SwiftUI
 /// The two pads (touchpad, arrow pad) side by side, one visible at a time.
 ///
 /// The touchpad keeps every touch for itself (like the web's `touch-action: none`), so pages switch with the
-/// corner button and dots (portrait), a labelled segmented switch (landscape), or a horizontal swipe on the
-/// arrow pad. The swipe tracks the finger 1:1,
+/// corner button on each pad (plus page dots in portrait), or a horizontal swipe on the arrow pad. The swipe tracks the finger 1:1,
 /// rubber-bands past the last page, and on release projects the flick's momentum to pick the page, then
 /// hands its velocity to a critically damped spring.
 struct PadPager: View {
     enum Navigation {
         /// Page dots above the pads and a corner button on each pad (phone portrait).
         case dotsAbove
-        /// A segmented "Touchpad | Arrows" switch in a bottom row of this height, level with the bottom bar
-        /// beside it; no corner buttons (phone landscape).
-        case switcherBelow(rowHeight: CGFloat, spacing: CGFloat)
+        /// Only the corner buttons, so the pads can use the full height (phone landscape).
+        case cornerButtons
     }
 
     var navigation: Navigation = .dotsAbove
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var segment
     @State private var drag: CGFloat = 0
     private let gap: CGFloat = 16
     private let pageCount = 2
@@ -31,11 +28,8 @@ struct PadPager: View {
                 dots
                 pages(pageButtons: true)
             }
-        case .switcherBelow(let height, let spacing):
-            VStack(spacing: spacing) {
-                pages(pageButtons: false)
-                switcher.frame(height: height)
-            }
+        case .cornerButtons:
+            pages(pageButtons: true)
         }
     }
 
@@ -52,33 +46,6 @@ struct PadPager: View {
             .frame(width: width, alignment: .leading)
         }
         .clipped()
-    }
-
-    /// Two labelled segments with a sliding selection, in the bottom bar's style.
-    private var switcher: some View {
-        HStack(spacing: 0) {
-            switcherSegment(0, title: "Touchpad", symbol: "hand.point.up.left")
-            switcherSegment(1, title: "Arrows", symbol: "dpad")
-        }
-        .padding(4)
-        .background(Theme.pill, in: Capsule())
-    }
-
-    private func switcherSegment(_ index: Int, title: String, symbol: String) -> some View {
-        Button { go(to: index) } label: {
-            Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(index == page ? Theme.text : Theme.muted)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    if index == page {
-                        Capsule().fill(Theme.surface).matchedGeometryEffect(id: "selection", in: segment)
-                    }
-                }
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(index == page ? .isSelected : [])
     }
 
     private var page: Int { min(max(settings.page, 0), pageCount - 1) }

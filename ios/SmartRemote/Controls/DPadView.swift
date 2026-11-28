@@ -32,10 +32,16 @@ struct DPadView: View {
     @State private var swiping = false
     @State private var tracking = false
     private static let okRadius: CGFloat = 0.18  // of the pad's width
+    /// Smallest pad whose corner holds the page button clear of the circle:
+    /// √2·(s/2 − 32) ≥ s/2 + 24  ⇔  s ≥ 334.
+    private static let cornerFitSide: CGFloat = 334
 
     var body: some View {
         GeometryReader { proxy in
-            let inset: CGFloat = showsPageButton ? 60 : 0
+            // A circle in a square leaves the corners free: from 334 pt up, the 48 pt corner button (8 pt from
+            // the edges) fits there without touching the circle, so only smaller pads give up a 60 pt strip.
+            let full = min(proxy.size.width, proxy.size.height, 440)
+            let inset: CGFloat = showsPageButton && full < Self.cornerFitSide ? 60 : 0
             let side = max(0, min(proxy.size.width - inset, proxy.size.height, 440))
             ZStack(alignment: settings.leftHanded ? .bottomTrailing : .bottomLeading) {
                 pad(side: side)
