@@ -258,7 +258,7 @@ final class RemoteModel {
         }
         return LiveIsland.State(
             title: title, detail: detail, isOn: on, volume: on ? status.volume : nil,
-            muted: status.muted ?? false, paused: islandPaused
+            muted: status.muted ?? false, paused: islandPaused, page: island.state?.page ?? .playback
         )
     }
 
@@ -275,6 +275,12 @@ final class RemoteModel {
     /// it for this): the island updates at once, then the TV is reached, then the island shows the TV's answer.
     func performIslandAction(_ action: IslandAction) async {
         guard settings.isConfigured else { return }
+        if action == .nextPage {  // only the island changes; no need to reach the TV
+            var next = island.state ?? islandState
+            next.page = next.page.next
+            await island.set(next)
+            return
+        }
         islandActions += 1
         record("island: \(action.label)")
         if statusTask == nil { startStatusUpdates() }
@@ -291,6 +297,7 @@ final class RemoteModel {
         case .volumeDown: guess.volume = guess.volume.map { max($0 - 1, 0) }; guess.muted = false
         case .mute: guess.muted.toggle()
         case .playPause: guess.paused.toggle()
+        default: break
         }
         await island.set(guess)
 
@@ -307,6 +314,16 @@ final class RemoteModel {
             case .playPause:
                 try await controller.press(guess.paused ? .pause : .play)
                 islandPaused = guess.paused
+            case .left: try await controller.press(.left)
+            case .up: try await controller.press(.up)
+            case .ok: try await controller.press(.enter)
+            case .down: try await controller.press(.down)
+            case .right: try await controller.press(.right)
+            case .back: try await controller.press(.back)
+            case .home: try await controller.press(.home)
+            case .channelDown: try await controller.press(.channelDown)
+            case .channelUp: try await controller.press(.channelUp)
+            case .nextPage: break
             }
             // Let the volume and foreground-app subscriptions report the result.
             try? await Task.sleep(for: .milliseconds(400))

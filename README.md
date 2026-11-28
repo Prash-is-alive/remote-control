@@ -42,8 +42,9 @@ ios/
 
 **Dynamic Island.** Once a TV is set up, leaving the app (swipe up to the Home Screen) moves the remote into the
 Dynamic Island, and onto the Lock Screen. It shows what's on the TV and the volume; tap it to open the app, or touch
-and hold it for power, volume −, mute, volume + and play/pause. Those buttons run in the app, which iOS wakes in the
-background for each press. The TV doesn't report play/pause state, so that button shows what it sent last. iOS ends a
+and hold it for the buttons. The tile at the top left switches between three pages: playback (power, volume −, mute,
+volume +, play/pause), arrows (◀ ▲ OK ▼ ▶) and shortcuts (back, channel −, home, channel +, and Apps, which opens the
+app's Apps list). The buttons run in the app, which iOS wakes in the background for each press. The TV doesn't report play/pause state, so that button shows what it sent last. iOS ends a
 Live Activity after about 8 hours; opening the app starts it again.
 
 No TV nearby? **Try the demo TV** on the setup screen (or Settings → Demo TV) runs a pretend TV inside the app.

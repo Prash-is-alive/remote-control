@@ -17,15 +17,64 @@ nonisolated struct RemoteActivityAttributes: ActivityAttributes {
         var paused: Bool
         /// An action is on its way to the TV (shown as a faint spinner in place of the volume).
         var busy: Bool = false
+        /// Optional in the stored form so a Live Activity started by an older build still decodes.
+        private var pageIndex: Int?
+
+        /// Which set of buttons the island shows.
+        var page: IslandPage {
+            get { pageIndex.flatMap(IslandPage.init(rawValue:)) ?? .playback }
+            set { pageIndex = newValue.rawValue }
+        }
+
+        init(title: String, detail: String, isOn: Bool, volume: Int?, muted: Bool, paused: Bool, page: IslandPage = .playback) {
+            self.title = title
+            self.detail = detail
+            self.isOn = isOn
+            self.volume = volume
+            self.muted = muted
+            self.paused = paused
+            pageIndex = page.rawValue
+        }
     }
 
     /// The TV's model name, or "LG TV".
     var tvName: String
 }
 
+/// The island's button sets, switched with the tile at its top left. Every button stays 44 pt.
+nonisolated enum IslandPage: Int, Sendable, CaseIterable {
+    case playback, arrows, shortcuts
+
+    var next: IslandPage { IslandPage(rawValue: (rawValue + 1) % IslandPage.allCases.count) ?? .playback }
+
+    /// The glyph on the page tile.
+    var symbol: String {
+        switch self {
+        case .playback: "playpause.fill"
+        case .arrows: "dpad.fill"
+        case .shortcuts: "square.grid.2x2.fill"
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .playback: "Playback"
+        case .arrows: "Arrows"
+        case .shortcuts: "Shortcuts"
+        }
+    }
+}
+
 /// A button in the island or on the Lock Screen.
 nonisolated enum IslandAction: String, Sendable, CaseIterable {
+    // Playback page
     case power, volumeDown, mute, volumeUp, playPause
+    // Arrows page
+    case left, up, ok, down, right
+    // Shortcuts page (plus Apps, a link that opens the app)
+    case back, home, channelDown, channelUp
+    /// The page tile.
+    case nextPage
 
     var label: String {
         switch self {
@@ -34,8 +83,24 @@ nonisolated enum IslandAction: String, Sendable, CaseIterable {
         case .mute: "Mute"
         case .volumeUp: "Volume up"
         case .playPause: "Play or pause"
+        case .left: "Left"
+        case .up: "Up"
+        case .ok: "OK"
+        case .down: "Down"
+        case .right: "Right"
+        case .back: "Back"
+        case .home: "Home"
+        case .channelDown: "Channel down"
+        case .channelUp: "Channel up"
+        case .nextPage: "More buttons"
         }
     }
+}
+
+/// Opens the app on its Apps sheet (the island's Apps button).
+nonisolated enum IslandLink {
+    static let scheme = "smartremote"
+    static let apps = URL(string: "smartremote://apps")!
 }
 
 /// Runs a button press in the app's process: for a `LiveActivityIntent` in both targets, iOS performs it

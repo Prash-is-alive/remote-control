@@ -13,6 +13,12 @@ struct SmartRemoteApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 .onAppear { model.start() }
+                .onOpenURL { url in
+                    // The island's Apps button.
+                    if url.scheme == IslandLink.scheme, url.host() == "apps", model.settings.isConfigured {
+                        model.sheet = .apps
+                    }
+                }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .active: model.sceneBecameActive()
