@@ -38,6 +38,19 @@ struct SettingsView: View {
                     }
                 }
                 Toggle("Haptics", isOn: $settings.haptics)
+                if settings.haptics {
+                    Button("Test haptics") {
+                        Haptics.tap()
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(350))
+                            Haptics.heavy()
+                            try? await Task.sleep(for: .milliseconds(350))
+                            Haptics.success()
+                        }
+                    }
+                    Text("Feel nothing? Turn on System Haptics in the iPhone's Settings → Sounds & Haptics. iOS mutes app haptics when it's off.")
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                }
             }
             .listRowBackground(Theme.card)
             pairingSection
