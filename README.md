@@ -15,13 +15,37 @@ A phone web app that controls an LG webOS TV over your home Wi-Fi.
 
 ## Run it
 
+### As a background service (production)
+
+```bash
+./scripts/build.sh              # optional: bundle and minify the web app into dist/ (needs Node)
+./deploy/service.sh install     # install and start
+```
+
+The service runs [gunicorn](https://gunicorn.org/) as a macOS launch agent: it serves the web app on port 8080
+(open `http://<mac-ip>:8080/` on your phone) and the API on port 8000 from one process, starts at login, restarts
+itself if it crashes, and keeps the Mac from idle sleeping while it runs. It serves `dist/` when it exists,
+otherwise the `frontend/` sources.
+
+| Command | Does |
+|---|---|
+| `./deploy/service.sh status` | running or not, TV connection, phone address |
+| `./deploy/service.sh restart` | after updating the code or rebuilding `dist/` |
+| `./deploy/service.sh logs` | follow the log (`~/Library/Logs/tv-remote/`, rotated at 1 MB) |
+| `./deploy/service.sh uninstall` | stop and remove the service |
+
+For an always-on Mac, also stop it sleeping with the lid closed (System Settings → Battery/Energy, or
+`sudo pmset -a disablesleep 1`) and turn on automatic login, since the service starts when you log in.
+
+### For development
+
 ```bash
 ./start-server.sh
 ```
 
-This installs dependencies if needed, starts the backend (port 8000) and the web app (port 8080), and prints the URL to open on your phone, e.g. `http://192.168.1.108:8080/`. The phone must be on the same Wi-Fi as the Mac. Press Ctrl+C to stop both.
-
-To run them separately: `.venv/bin/python -m backend` and `.venv/bin/python scripts/serve_frontend.py`.
+Starts Flask's development server (auto-reload) on port 8000 and the web app on port 8080 (stop the service
+first: both use the same ports). Press Ctrl+C to stop. To run them separately:
+`.venv/bin/python -m backend` and `.venv/bin/python scripts/serve_frontend.py`.
 
 **First run only:** the remote shows "Not paired · tap to pair". Tap it (or ☰ → Settings → TV pairing → Pair) and choose Allow on the TV within 60 seconds. The pairing key is saved to `data/tv_client_key.json` and reused after restarts. After that the backend reconnects on its own whenever the TV comes back on.
 
@@ -38,7 +62,8 @@ To run them separately: `.venv/bin/python -m backend` and `.venv/bin/python scri
 ```
 remote-control/
 ├── backend/                     Flask API (python -m backend)
-│   ├── __main__.py              entry point; starts the background TV reconnect loop
+│   ├── __main__.py              development entry point (Flask dev server)
+│   ├── wsgi.py                  production entry point (gunicorn): API + web app
 │   ├── app.py                   app factory: CORS, blueprints, websocket
 │   ├── config.py                TV IP/MAC, ports, key file (env-var overridable)
 │   ├── extensions.py            shared instances: TV client, status hub, sleep timer
@@ -71,7 +96,8 @@ remote-control/
 │       ├── ui/                  DOM helpers, bottom sheets, swipe pages
 │       ├── controls/            buttons and press-and-hold, touchpad, arrow pad, volume
 │       └── features/            one module per feature (apps, inputs, keyboard, pairing, ...)
-├── scripts/serve_frontend.py    serves frontend/ on port 8080 with caching off
+├── deploy/                      production: gunicorn.conf.py, service.sh (macOS launch agent)
+├── scripts/                     build.sh (production bundle into dist/), serve_frontend.py (development)
 ├── tests/                       unit tests (no TV needed); e2e/ drives the UI in headless Chrome
 ├── data/                        tv_client_key.json (git-ignored; keep it private)
 ├── start-server.sh              starts both servers

@@ -343,7 +343,7 @@ svg.i { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor;
 }
 .dpad {
     position: relative;
-    width: min(100cqw - 60px, 100cqh);
+    width: min(100cqw - var(--dpad-inset, 60px), 100cqh, 440px); /* inset: room for the corner button */
     aspect-ratio: 1;
     border-radius: 50%;
     background: #000;
@@ -597,11 +597,188 @@ svg.i { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor;
 .keyboard-open .toast { bottom: calc(var(--kb, 0px) + 16px); }
 
 /* ==========================================================================
+   Shortcuts (shown on tablets and laptops; on phones these live in the menu)
+   ========================================================================== */
+.quick { display: none; min-height: 0; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: none; }
+.quick-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile {
+    min-height: 58px; padding: 10px 12px;
+    display: flex; align-items: center; gap: 12px;
+    border-radius: 18px;
+    background: var(--card);
+    font-size: 15px; text-align: left;
+}
+.tile:active { transform: scale(0.97); background: var(--card-press); }
+.tile .menu-icon { width: 36px; height: 36px; }
+.kbd-hint { display: none; margin-top: 2px; font-size: 12px; line-height: 2; color: var(--muted); }
+.kbd-hint kbd {
+    display: inline-block; min-width: 22px; margin: 0 2px; padding: 0 5px;
+    border-radius: 6px; background: var(--card); box-shadow: inset 0 -1px 0 rgba(255,255,255,.08);
+    font-family: inherit; font-size: 11px; font-weight: 500; line-height: 20px; text-align: center; color: var(--text);
+}
+
+/* ==========================================================================
+   Layouts. The phone portrait column above is the base; larger screens rearrange the same
+   elements with grid areas. Left-handed puts the touchpad on the left, right-handed on the right.
+   ========================================================================== */
+.topbar   { grid-area: top; }
+.banner, .now-bar { grid-area: status; }
+.controls { grid-area: controls; }
+.quick    { grid-area: quick; }
+.dots     { grid-area: dots; }
+.pages    { grid-area: pages; }
+.page-pad  { grid-area: pad; }
+.page-dpad { grid-area: dpad; }
+.bottombar { grid-area: bottom; }
+
+/* Phone in landscape, or a short window: controls in a column beside the swipeable pads. */
+@media (orientation: landscape) and (max-height: 560px),
+       (orientation: landscape) and (max-width: 899px) and (max-height: 699px) {
+    .remote {
+        max-width: 1100px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr);
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "pages top"
+            "pages status"
+            "pages controls"
+            "dots  bottom";
+        gap: 10px 20px;
+        padding: calc(env(safe-area-inset-top) + 10px) max(16px, env(safe-area-inset-right))
+                 max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    body:not(.left-handed) .remote {
+        grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1fr);
+        grid-template-areas:
+            "top      pages"
+            "status   pages"
+            "controls pages"
+            "bottom   dots";
+    }
+    .round-btn { width: 46px; height: 46px; }
+    .inputs-pill { height: 46px; font-size: 17px; }
+    .controls { height: auto; min-height: 0; gap: 10px; }
+    .mid { gap: 10px; }
+    .rocker svg.i { width: 26px; height: 26px; }
+    .bottombar button { height: 52px; }
+    .pages { margin: 0; }
+    .page { padding: 0; }
+    .dots { margin: 0; align-self: center; }
+}
+
+/* Tablets, laptops, desktops: both pads on screen at once (no carousel), the menu's main
+   shortcuts on show, and bigger touch targets. The two blocks after this one arrange them. */
+@media (min-width: 700px) and (min-height: 700px),
+       (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+    .remote { display: grid; }
+    .quick { display: flex; }
+    .pages { display: contents; }
+    .page { padding: 0; }
+    .dots, .corner-btn { display: none; }
+    .dpad-wrap { --dpad-inset: 0px; }
+    .round-btn { width: 56px; height: 56px; }
+    .inputs-pill { height: 56px; border-radius: 28px; }
+    .pad-card { border-radius: 30px; }
+    #sheet-apps { max-width: 600px; }
+    .app-grid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+}
+
+/* Tablet in portrait: controls and shortcuts side by side, then the two pads. */
+@media (min-width: 700px) and (min-height: 700px) {
+    .remote {
+        max-width: 900px;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "top      top"
+            "status   status"
+            "controls quick"
+            "pad      dpad"
+            "pad      bottom";
+        gap: 16px 20px;
+        padding: calc(env(safe-area-inset-top) + 20px) max(24px, env(safe-area-inset-right))
+                 max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    }
+    body:not(.left-handed) .remote {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        grid-template-areas:
+            "top    top"
+            "status status"
+            "quick  controls"
+            "dpad   pad"
+            "bottom pad";
+    }
+    .controls { height: clamp(220px, 26vh, 300px); }
+    .quick { justify-content: center; }
+    .page-dpad .dpad-wrap { place-items: end center; } /* sits with Back / Apps / Home */
+}
+
+/* Tablet in landscape, laptop, desktop: a control rail, the arrow pad, and a large touchpad. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+    .remote {
+        max-width: 1360px;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(300px, 360px);
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "pad dpad   top"
+            "pad dpad   status"
+            "pad dpad   controls"
+            "pad dpad   quick"
+            "pad bottom quick";
+        gap: 16px 24px;
+        padding: calc(env(safe-area-inset-top) + 24px) max(24px, env(safe-area-inset-right))
+                 max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    }
+    body:not(.left-handed) .remote {
+        grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(0, 1.3fr);
+        grid-template-areas:
+            "top      dpad   pad"
+            "status   dpad   pad"
+            "controls dpad   pad"
+            "quick    dpad   pad"
+            "quick    bottom pad";
+    }
+    .controls { height: clamp(200px, 32vh, 320px); }
+    .quick { justify-content: flex-start; }
+    .page-dpad .dpad-wrap { place-items: center; }
+}
+
+/* Floating sheets once there's room around them. */
+@media (min-width: 700px) {
+    .sheet {
+        bottom: calc(var(--kb, 0px) + 20px);
+        max-width: 480px;
+        max-height: min(78dvh, calc(var(--vvh, 100dvh) - 40px));
+        padding-bottom: 24px;
+        border-radius: 28px;
+        box-shadow: 0 24px 60px rgba(0,0,0,.5);
+        transform: translateY(calc(100% + 120px)); /* clear of the screen, shadow included */
+    }
+    .keyboard-open .sheet { padding-bottom: 24px; }
+    .toast { bottom: calc(40px + env(safe-area-inset-bottom)); }
+}
+
+/* Mouse and trackpad: hover states, a pointer cursor, and the keyboard shortcut hint. */
+@media (hover: hover) and (pointer: fine) {
+    .kbd-hint { display: block; }
+    .round-btn:not(.power):hover, .inputs-pill:hover, .bottombar button:hover, .small-round:not(.accent):hover { background: var(--pill-press); }
+    .round-btn.power:hover { background: #ee5a50; }
+    .mid button:hover, .rocker:not(.vol-rocker) button:hover, .vol-rocker > button:hover,
+    .key:hover, .pill-btn:not(.accent):hover { background: var(--surface-press); }
+    .tile:hover, .chip:hover, .menu-item:hover, .list-item:hover,
+    .banner.error:hover, .banner.action:hover { background: var(--card-press); }
+    .back-btn:hover, .corner-btn:hover, .numpad button:hover, .pad-arrows button:hover { background: rgba(255,255,255,.08); }
+    .app-tile:hover .app-icon { outline-color: rgba(255,255,255,.25); }
+    .dots button:hover i { background: #b9b9bd; }
+}
+
+/* ==========================================================================
    Press feedback: responds as soon as a finger lands (:active), 120 ms ease-out.
    Buttons scale slightly (see their :active rules); list rows only change colour.
    ========================================================================== */
 .round-btn, .inputs-pill, .chip, .small-round, .pill-btn, .key, .bottombar button, .mid button,
-.color-key, .corner-btn, .back-btn, .numpad button, .list-item, .menu-item, .app-icon, .rocker button {
+.color-key, .corner-btn, .back-btn, .numpad button, .list-item, .menu-item, .app-icon, .rocker button, .tile {
     transition-property: transform, background-color, color, box-shadow;
     transition-duration: var(--dur-press);
     transition-timing-function: var(--ease-out);

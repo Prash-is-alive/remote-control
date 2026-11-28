@@ -5,6 +5,8 @@ __pycache__/
 venv/
 *.egg-info/
 build/
+
+# Frontend production build (scripts/build.sh)
 dist/
 
 # Tooling caches and reports

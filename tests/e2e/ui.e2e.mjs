@@ -58,7 +58,8 @@ try {
 
   // --- load
   check('page loads connected', await ev(`!!document.getElementById('nowTitle').textContent && document.getElementById('banner').hidden`), await ev(`document.getElementById('nowTitle').textContent`));
-  check('all JS modules loaded', await ev(`performance.getEntriesByType('resource').filter(e=>e.name.includes('/js/')).length`) >= 25);
+  const scripts = await ev(`performance.getEntriesByType('resource').filter(e=>e.name.includes('/js/')).length`);
+  check('JavaScript loaded (production bundle or source modules)', scripts === 1 || scripts >= 25, scripts === 1 ? 'bundle' : `${scripts} modules`);
   check('two pages, left-handed layout by default', await ev(`document.querySelectorAll('.page').length === 2 && document.body.classList.contains('left-handed')`));
 
   // --- menu, search and every feature sheet

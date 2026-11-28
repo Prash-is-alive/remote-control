@@ -105,6 +105,24 @@
         </div>
     </section>
 
+    <!-- Shortcuts that tablets and laptops have room to show; on a phone they live in the menu -->
+    <section class="quick" aria-label="Shortcuts">
+        <div class="media-row">
+            <button class="key" data-press="REWIND" aria-label="Rewind"><svg><use href="#m-rew"/></svg></button>
+            <button class="key" data-press="PLAY" aria-label="Play"><svg><use href="#m-play"/></svg></button>
+            <button class="key" data-press="PAUSE" aria-label="Pause"><svg><use href="#m-pause"/></svg></button>
+            <button class="key" data-press="FASTFORWARD" aria-label="Fast forward"><svg><use href="#m-ff"/></svg></button>
+            <button class="key" data-press="STOP" aria-label="Stop"><svg><use href="#m-stop"/></svg></button>
+        </div>
+        <div class="quick-tiles">
+            <button class="tile" data-sheet="keyboard"><span class="menu-icon"><svg class="i"><use href="#i-keyboard"/></svg></span>Type on TV</button>
+            <button class="tile" data-sheet="youtube"><span class="menu-icon"><svg class="i"><use href="#i-play-yt"/></svg></span>YouTube link</button>
+            <button class="tile" data-sheet="message"><span class="menu-icon"><svg class="i"><use href="#i-message"/></svg></span>Message</button>
+            <button class="tile" data-sheet="sleep"><span class="menu-icon"><svg class="i"><use href="#i-moon"/></svg></span>Sleep timer</button>
+        </div>
+        <p class="kbd-hint">Keyboard: <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> move · <kbd>Enter</kbd> OK · <kbd>⌫</kbd> Back · <kbd>H</kbd> Home · <kbd>M</kbd> Mute · <kbd>+</kbd><kbd>−</kbd> Volume · <kbd>0</kbd>–<kbd>9</kbd></p>
+    </section>
+
     <nav class="dots" id="dots" aria-label="Pages">
         <button aria-label="Touchpad"><i></i></button>
         <button aria-label="Arrow pad"><i></i></button>
@@ -112,7 +130,7 @@
 
     <main class="pages" id="pages">
         <!-- 1. Touchpad -->
-        <section class="page">
+        <section class="page page-pad">
             <div class="pad-card" id="padCard">
                 <div class="surface" id="surface"></div>
                 <div class="surface-hint">Drag to move · Tap to click<br>Two fingers to scroll<br>Two-finger tap = Back</div>
@@ -126,7 +144,7 @@
         </section>
 
         <!-- 2. D-pad -->
-        <section class="page">
+        <section class="page page-dpad">
             <div class="dpad-wrap">
                 <button class="corner-btn bl" data-page="0" aria-label="Switch to touchpad"><svg class="i"><use href="#i-hand"/></svg></button>
                 <div class="dpad" id="dpad" role="group" aria-label="Arrow keys and OK">

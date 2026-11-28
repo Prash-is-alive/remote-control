@@ -11,4 +11,12 @@ TV_KEY_FILE = os.environ.get('TV_KEY_FILE', os.path.join(PROJECT_ROOT, 'data', '
 
 BACKEND_HOST = os.environ.get('BACKEND_HOST', '0.0.0.0')
 BACKEND_PORT = int(os.environ.get('BACKEND_PORT', 8000))  # 5000 is taken by macOS AirPlay Receiver
-DEBUG = os.environ.get('DEBUG', '1') == '1'               # auto-reload on code changes
+DEBUG = os.environ.get('DEBUG', '1') == '1'               # development server: auto-reload on code changes
+
+# Production (gunicorn) also serves the web app: the built bundle in dist/ when present, else the sources.
+DIST_DIR = os.path.join(PROJECT_ROOT, 'dist')
+FRONTEND_DIR = os.environ.get('FRONTEND_DIR') or (
+    DIST_DIR if os.path.isfile(os.path.join(DIST_DIR, 'index.html')) else os.path.join(PROJECT_ROOT, 'frontend'))
+
+# When set, logs go to this file and rotate (1 MB × 3) instead of growing without limit.
+LOG_FILE = os.environ.get('LOG_FILE')

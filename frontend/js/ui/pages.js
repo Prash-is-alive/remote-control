@@ -1,4 +1,5 @@
 // Swipeable pages (native scroll-snap) with dot navigation. Remembers the last page.
+// On tablets and laptops the CSS shows both pages side by side and this stays idle.
 import { saveSetting, settings } from '../core/settings.js';
 import { $ } from './helpers.js';
 
@@ -13,6 +14,7 @@ export function goToPage(index, smooth = true) {
 
 function update() {
     const pages = $('pages');
+    if (!pages.clientWidth) return; // wide layouts show every page at once: nothing to track
     const index = Math.round(pages.scrollLeft / pages.clientWidth);
     if (index === current) return;
     current = index;
