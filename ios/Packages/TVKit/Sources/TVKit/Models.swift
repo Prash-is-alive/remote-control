@@ -33,8 +33,10 @@ public struct TVStatus: Sendable, Equatable {
     public var appTitle: String?
     /// Why the last connection attempt failed, or why the connection dropped.
     public var lastError: TVError?
-    /// A MAC address the TV reported for itself (offered for Wake-on-LAN when none is set).
+    /// The TV's MAC for the connection it's using (offered for Wake-on-LAN when none is set).
     public var reportedMAC: String?
+    /// Every MAC the TV reported (wired and Wi-Fi), the active one first. Wake-on-LAN goes to all of them.
+    public var reportedMACs: [String] = []
 
     public init() {}
 

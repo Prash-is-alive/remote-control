@@ -20,51 +20,41 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
-	<true/>
-	<!-- diagnostics.txt shows up in the Files app (On My iPhone → Remote). -->
-	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-
-	<!-- Local Network: the app talks to the TV directly on the home network. -->
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Smart Remote connects to your LG TV on your home Wi-Fi to control it.</string>
-	<!-- Bonjour: webOS TVs advertise AirPlay, which is how "Find TVs" discovers them. -->
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_airplay._tcp</string>
-	</array>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Voice input listens for what to type on the TV.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Voice input turns what you say into text for the TV's search box.</string>
-
-	<!-- ATS: the TV sockets use Network.framework, which ATS doesn't cover. This only allows the
-	     TV's app/input icons (plain HTTP from the TV's own web server). Local addresses only. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_airplay._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Smart Remote connects to your LG TV on your home Wi-Fi to control it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Voice input listens for what to type on the TV.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Voice input turns what you say into text for the TV's search box.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
-	<key>UIUserInterfaceStyle</key>
-	<string>Dark</string>
 	<key>UIStatusBarStyle</key>
-	<string>UIStatusBarStyleLightContent</string>
+	<string></string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
@@ -78,5 +68,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
 </dict>
 </plist>

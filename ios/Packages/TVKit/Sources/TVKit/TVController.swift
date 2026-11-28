@@ -216,15 +216,49 @@ public actor TVController {
     /// Reads the TV's own MAC addresses, so Wake-on-LAN works without typing one in.
     private func learnMAC(from source: SSAPConnection) async {
         guard let info = try? await source.request("com.webos.service.connectionmanager/getinfo") else { return }
-        let wired = info["wiredInfo"]
-        let wifi = info["wifiInfo"]
-        let wiredUp = wired?["state"]?.stringValue == "connected"
-        let mac = (wiredUp ? wired : wifi)?["macAddress"]?.stringValue ?? wired?["macAddress"]?.stringValue
-            ?? wifi?["macAddress"]?.stringValue
-        if let mac = mac.flatMap(WakeOnLAN.normalizedMAC), status.reportedMAC != mac {
-            status.reportedMAC = mac
+        let wiredMAC = info["wiredInfo"]?["macAddress"]?.stringValue.flatMap(WakeOnLAN.normalizedMAC)
+        let wifiMAC = info["wifiInfo"]?["macAddress"]?.stringValue.flatMap(WakeOnLAN.normalizedMAC)
+        var hints: [String: String] = [:]  // "wired"/"wifi" -> state
+        hints["wired"] = info["wiredInfo"]?["state"]?.stringValue
+        hints["wifi"] = info["wifiInfo"]?["state"]?.stringValue
+        if hints.isEmpty, let state = try? await source.request("com.webos.service.connectionmanager/getStatus") {
+            hints["wired"] = state["wired"]?["state"]?.stringValue
+            hints["wifi"] = state["wifi"]?["state"]?.stringValue
+        }
+        // The firmware's device_id is the MAC of the interface it identifies itself by (wired on a wired TV).
+        let deviceID = (try? await source.request("com.webos.service.update/getCurrentSWInformation"))?["device_id"]?
+            .stringValue.flatMap(WakeOnLAN.normalizedMAC)
+        let macs = Self.orderMACs(wired: wiredMAC, wifi: wifiMAC, wiredState: hints["wired"], wifiState: hints["wifi"], deviceID: deviceID)
+        if !macs.isEmpty, macs != status.reportedMACs {
+            status.reportedMACs = macs
+            status.reportedMAC = macs.first
             emit()
         }
+    }
+
+    /// The TV's MACs, the one for the connection in use first: a "connected" state decides; otherwise the
+    /// firmware's device_id; otherwise wired (Wake-on-LAN over Ethernet is the common case).
+    static func orderMACs(wired: String?, wifi: String?, wiredState: String?, wifiState: String?, deviceID: String?) -> [String] {
+        let all = [wired, wifi].compactMap { $0 }
+        let active: String?
+        if wiredState == "connected", let wired {
+            active = wired
+        } else if wifiState == "connected", let wifi {
+            active = wifi
+        } else if let deviceID, all.contains(deviceID) {
+            active = deviceID
+        } else {
+            active = wired ?? wifi
+        }
+        guard let active else { return [] }
+        return [active] + all.filter { $0 != active }
+    }
+
+    /// Every MAC Wake-on-LAN will use: the configured one, then the ones the TV reported.
+    public var wakeMACs: [String] {
+        var seen = Set<String>()
+        let candidates = ([configuration?.mac] + status.reportedMACs.map(Optional.some)).compactMap { $0 }
+        return candidates.compactMap(WakeOnLAN.normalizedMAC).filter { seen.insert($0).inserted }
     }
 
     // MARK: Reconnect loop
@@ -380,9 +414,21 @@ public actor TVController {
     @discardableResult
     public func wake() throws -> WakeReport {
         guard let configuration else { throw TVError.notConfigured }
-        guard let mac = configuration.mac ?? status.reportedMAC, !mac.isEmpty else { throw TVError.noMACAddress }
-        let report = try waker.wake(mac: mac, tvIP: configuration.host)
-        log.info("Sent Wake-on-LAN (unicast: \(report.unicastSent), broadcast: \(report.broadcastSent))")
+        let macs = wakeMACs
+        guard !macs.isEmpty else { throw TVError.noMACAddress }
+        // Every known MAC: a TV on Ethernet only wakes for its wired MAC, on Wi-Fi for its Wi-Fi MAC, and the
+        // app can't always tell which is in use. A packet for the other card is ignored.
+        var report = WakeReport()
+        var firstError: (any Error)?
+        for mac in macs {
+            do {
+                report.attempts += try waker.wake(mac: mac, tvIP: configuration.host).attempts
+            } catch {
+                firstError = firstError ?? error
+            }
+        }
+        if report.attempts.isEmpty, let firstError { throw firstError }
+        log.info("Sent Wake-on-LAN to \(macs.count) MAC(s) (unicast: \(report.unicastSent), broadcast: \(report.broadcastSent))")
         wakingUntil = .now + timing.wakingFor
         kick()
         return report
@@ -435,7 +481,7 @@ public actor TVController {
             return out
         }
         add("Host \(configuration.host), port \(configuration.port), \(configuration.secure ? "wss" : "ws")")
-        add("MAC configured: \(configuration.mac ?? "none"); reported by TV: \(status.reportedMAC ?? "none")")
+        add("MAC configured: \(configuration.mac ?? "none"); reported by TV: \(status.reportedMACs.isEmpty ? "none" : status.reportedMACs.joined(separator: ", ")) (first = connection in use)")
         add("Paired: \(await connection.isPaired); connected: \(status.connected); turning off: \(await connection.isHolding)")
         add("Power: \(status.power?.rawValue ?? "unknown"); volume: \(status.volume.map(String.init) ?? "?"); muted: \(status.muted.map(String.init) ?? "?")")
         add("On screen: \(status.appID ?? "-") (\(status.appTitle ?? "-"))")
@@ -584,23 +630,22 @@ public actor TVController {
         }
 
         section("Wake-on-LAN")
-        let mac = configuration.mac ?? status.reportedMAC
-        if let mac, WakeOnLAN.normalizedMAC(mac) != nil {
-            let netmask = WakeOnLAN.localNetmask(sharingSubnetWith: configuration.host)
-            add("MAC \(mac); phone on the TV's subnet: \(netmask != nil) (netmask \(netmask ?? "none"))")
-            do {
-                let report = try waker.wake(mac: mac, tvIP: configuration.host)
-                for attempt in report.attempts {
-                    add("  \(attempt.isBroadcast ? "broadcast" : "direct") \(attempt.destination):\(attempt.port): \(attempt.error ?? "sent")")
-                }
-                add(report.broadcastBlocked
-                    ? "Broadcast blocked by iOS (no multicast entitlement); power-on relies on the direct packet"
-                    : "Broadcast allowed")
-            } catch {
-                add("Send FAILED: \(describe(error))")
-            }
-        } else {
+        let macs = wakeMACs
+        if macs.isEmpty {
             add("No valid MAC address: power-on can't work until the TV reports one or one is entered")
+        } else {
+            let netmask = WakeOnLAN.localNetmask(sharingSubnetWith: configuration.host)
+            add("MACs woken: \(macs.joined(separator: ", ")); phone on the TV's subnet: \(netmask != nil) (netmask \(netmask ?? "none"))")
+            for mac in macs {
+                do {
+                    let report = try waker.wake(mac: mac, tvIP: configuration.host)
+                    let parts = report.attempts.map { "\($0.isBroadcast ? "broadcast" : "direct") \($0.destination):\($0.port) \($0.error ?? "sent")" }
+                    add("  \(mac): \(parts.joined(separator: "; "))")
+                } catch {
+                    add("  \(mac): FAILED \(describe(error))")
+                }
+            }
+            add("\"sent\" means iOS accepted the packet. Without the multicast entitlement iOS can still drop broadcasts on the way out, so power-on is only proven by trying it with the TV off.")
         }
 
         section("Discovery (subnet scan)")
@@ -704,7 +749,7 @@ public actor TVController {
         if iconURLs[itemID] == nil { _ = try? await listApps() }
         if iconURLs[itemID] == nil { _ = try? await listInputs() }
         guard let url = iconURLs[itemID], let icons else { throw TVError.tv("No icon for \(itemID)") }
-        return try await icons.data(for: url)
+        return try await icons.data(for: fillingMissingPort(url, mainPort: configuration?.port, mainSecure: configuration?.secure ?? true))
     }
 
     // MARK: About TV

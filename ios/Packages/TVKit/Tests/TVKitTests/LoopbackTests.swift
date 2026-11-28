@@ -82,6 +82,7 @@ struct LoopbackTests {
             return s.appTitle == "Home screen" && s.volume == 40 && s.muted == true
         })
         #expect(await eventually { await controller.currentStatus.reportedMAC == "aa:bb:cc:00:11:23" })  // Wi-Fi is the connected one
+        #expect(await controller.currentStatus.reportedMACs == ["aa:bb:cc:00:11:23", "aa:bb:cc:00:11:22"])
         await controller.stopMaintaining()
         #expect(await !controller.currentStatus.connected)
     }
@@ -219,7 +220,9 @@ struct LoopbackTests {
         let started = ContinuousClock.now
         #expect(try await controller.togglePower().turningOn)
         #expect(ContinuousClock.now - started < .seconds(1.5))  // the short probe, not the 6 s default
-        #expect(waker.calls.value.count == 1)
+        // One wake round: no MAC twice, the configured one first (the TV's own MACs may not be learned yet).
+        #expect(Set(waker.calls.value).count == waker.calls.value.count)
+        #expect(waker.calls.value.first == "aa:bb:cc:dd:ee:ff")
         #expect(!tv.state.requests.contains("system/turnOff"))
     }
 
@@ -241,8 +244,21 @@ struct LoopbackTests {
         _ = try await controller.togglePower()  // off
         let requestsBefore = tv.state.requests.count
         #expect(try await controller.togglePower().turningOn)  // pressed again a moment later
-        #expect(waker.calls.value.count == 1)
+        #expect(Set(waker.calls.value).count == waker.calls.value.count)  // one wake round: no MAC twice
+        #expect(waker.calls.value.first == "aa:bb:cc:dd:ee:ff")
         #expect(tv.state.requests.count == requestsBefore)
+    }
+
+    @Test func `power: wakes every MAC the TV reported, plus the configured one`() async throws {
+        let tv = try await FakeTV.start()
+        defer { tv.stop() }
+        let waker = StubWaker()
+        let controller = await controller(tv, store: InMemoryPairingStore(clientKeys: ["127.0.0.1": "fake-client-key"]), waker: waker, mac: "11:22:33:44:55:66")
+        await controller.startMaintaining()
+        #expect(await eventually { await controller.currentStatus.reportedMACs.count == 2 })
+        try await controller.wake()
+        #expect(waker.calls.value == ["11:22:33:44:55:66", "aa:bb:cc:00:11:23", "aa:bb:cc:00:11:22"])
+        await controller.stopMaintaining()
     }
 
     @Test func `power: no MAC address means no wake, with a clear error`() async throws {

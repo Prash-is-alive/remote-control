@@ -356,8 +356,42 @@ struct DiscoveryTests {
         let tv = try await FakeTV.start()
         defer { tv.stop() }
         #expect(await TVDiscovery.isReachable(host: "127.0.0.1", port: tv.port, timeout: .seconds(1)) == .reachable)
-        tv.stop()
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(await TVDiscovery.isReachable(host: "127.0.0.1", port: tv.port, timeout: .seconds(1)) == .unreachable)
+        // Port 1 (tcpmux) has no listener. (A stopped fake TV's port can be reused at once by another test.)
+        #expect(await TVDiscovery.isReachable(host: "127.0.0.1", port: 1, timeout: .seconds(1)) == .unreachable)
+    }
+}
+
+@Suite("URLs from the TV")
+struct TVURLTests {
+    @Test func `icon URLs without a port get the TV's port`() {
+        // What the user's TV (webOS, VS43UWA2A) handed out.
+        let icon = URL(string: "https://192.168.1.106/resources/d69ec1e971ce6a51a1a039dc6fa3f993b3cc1f07/SMALL_APP_ICON.png")!
+        #expect(fillingMissingPort(icon, mainPort: 3001, mainSecure: true).absoluteString
+            == "https://192.168.1.106:3001/resources/d69ec1e971ce6a51a1a039dc6fa3f993b3cc1f07/SMALL_APP_ICON.png")
+        #expect(fillingMissingPort(URL(string: "http://10.0.0.2/a.png")!, mainPort: 3001, mainSecure: true).port == 3000)
+        let withPort = URL(string: "http://10.0.0.2:3000/a.png")!
+        #expect(fillingMissingPort(withPort, mainPort: 3001) == withPort)
+        let other = URL(string: "ftp://10.0.0.2/a")!
+        #expect(fillingMissingPort(other) == other)
+    }
+}
+
+@Suite("Which MAC to wake")
+struct MACTests {
+    let wired = "ac:5a:f0:44:40:48", wifi = "54:77:87:b0:a0:4e"
+
+    @Test func `a connected state decides`() {
+        #expect(TVController.orderMACs(wired: wired, wifi: wifi, wiredState: "disconnected", wifiState: "connected", deviceID: nil) == [wifi, wired])
+        #expect(TVController.orderMACs(wired: wired, wifi: wifi, wiredState: "connected", wifiState: nil, deviceID: nil) == [wired, wifi])
+    }
+
+    @Test func `without states the firmware device_id decides (the user's wired TV)`() {
+        #expect(TVController.orderMACs(wired: wired, wifi: wifi, wiredState: nil, wifiState: nil, deviceID: wired) == [wired, wifi])
+    }
+
+    @Test func `with nothing to go on, wired comes first`() {
+        #expect(TVController.orderMACs(wired: wired, wifi: wifi, wiredState: nil, wifiState: nil, deviceID: nil) == [wired, wifi])
+        #expect(TVController.orderMACs(wired: nil, wifi: wifi, wiredState: nil, wifiState: nil, deviceID: nil) == [wifi])
+        #expect(TVController.orderMACs(wired: nil, wifi: nil, wiredState: nil, wifiState: nil, deviceID: nil).isEmpty)
     }
 }

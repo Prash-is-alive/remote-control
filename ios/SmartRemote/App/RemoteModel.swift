@@ -107,8 +107,11 @@ final class RemoteModel {
         } else if failingSince == nil {
             failingSince = .now
         }
-        // The TV told us its MAC: remember it for Wake-on-LAN if none was typed in.
-        if let mac = new.reportedMAC, settings.tvMAC.isEmpty, !settings.demoMode {
+        // The TV told us its MAC: remember it for Wake-on-LAN if none was typed in, and correct an earlier
+        // auto-filled one that turned out to be the other network card (Wi-Fi vs Ethernet).
+        let saved = WakeOnLAN.normalizedMAC(settings.tvMAC)
+        let autoFilledOther = saved.map { new.reportedMACs.contains($0) && $0 != new.reportedMAC } ?? false
+        if let mac = new.reportedMAC, settings.tvMAC.isEmpty || autoFilledOther, !settings.demoMode {
             settings.tvMAC = mac
             Task { await applyConfiguration() }
         }
