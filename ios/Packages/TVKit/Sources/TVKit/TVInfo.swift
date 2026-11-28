@@ -135,10 +135,7 @@ public struct TVInfo: Sendable, Equatable {
                 ("USB ports", text(model("maxInputNumberUsb"))),
             ]),
             section("Inputs", inputs.map { device in
-                (
-                    text(device["label"]) ?? text(device["id"]) ?? "Input",
-                    (device["connected"]?.isTruthy ?? false) ? "Something connected" : "Nothing connected"
-                )
+                (text(device["label"]) ?? text(device["id"]) ?? "Input", inputStatus(device, appOnScreen: appID))
             }),
             section("Right now", [
                 ("Power", powerState.map { powerLabels[$0] ?? $0 }),
@@ -149,6 +146,19 @@ public struct TVInfo: Sendable, Equatable {
             ]),
         ]
         return TVInfo(sections: sections.compactMap { $0 }, errors: errors)
+    }
+
+    /// "On screen", "Plugged in" (with the device's HDMI-CEC name when the TV reports one) or "Empty".
+    static func inputStatus(_ device: JSONValue, appOnScreen: String?) -> String {
+        let connected = device["connected"]?.isTruthy ?? false
+        let label = text(device["label"])
+        // Names a CEC device gives itself, under the keys different webOS versions use.
+        let name = ["deviceName", "spdProductName", "cecDeviceName", "connectedDeviceName"]
+            .lazy.compactMap { text(device[$0]) }.first { $0 != label }
+        let onScreen = appOnScreen != nil && text(device["appId"]) == appOnScreen
+        let status = onScreen ? "On screen" : connected ? "Plugged in" : "Empty"
+        guard connected || onScreen, let name else { return status }
+        return "\(status) · \(name)"
     }
 
     /// The value as text, or nil when Python would have treated it as missing (None or '').

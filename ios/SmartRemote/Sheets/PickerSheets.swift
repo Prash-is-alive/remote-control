@@ -152,7 +152,7 @@ struct InputsSheet: View {
                             Text(input.label).foregroundStyle(Theme.text)
                             Spacer()
                             if input.connected {
-                                Text("Connected")
+                                Text("Plugged in")
                                     .font(.caption.weight(.medium))
                                     .padding(.horizontal, 8).padding(.vertical, 3)
                                     .background(Theme.ok.opacity(0.18), in: Capsule())

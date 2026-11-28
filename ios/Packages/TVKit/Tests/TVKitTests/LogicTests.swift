@@ -288,13 +288,20 @@ struct TVInfoTests {
         #expect(info["Picture & sound"]?["HDR"] == "Yes")
         #expect(info["Picture & sound"]?["Variable refresh rate"] == "No")
         #expect(info["Network"]?["Connected by"] == "Ethernet (wired)")
-        #expect(info["Inputs"] == ["AV": "Something connected", "HDMI 1": "Nothing connected"])
+        #expect(info["Inputs"] == ["AV": "Plugged in", "HDMI 1": "Empty"])
         #expect(info["Right now"]?["Volume"] == "11 (muted)")
         #expect(info["Right now"]?["On screen"] == "Netflix")
         #expect(info["Right now"]?["Sound output"] == "TV speakers")
         #expect(info["Right now"]?["Backlight"] == "85")
         #expect(info["Device"]?["Name on the network"] == "webOS TV VS43UWA2A")
         #expect(info.sections.map(\.title) == ["Device", "Software", "Picture & sound", "Network", "Inputs", "Right now"])
+    }
+
+    @Test func `input labels: on screen, plugged in with its CEC name, empty`() {
+        #expect(TVInfo.inputStatus(["id": "HDMI_1", "label": "HDMI 1", "connected": true, "appId": "com.webos.app.hdmi1"], appOnScreen: "com.webos.app.hdmi1") == "On screen")
+        #expect(TVInfo.inputStatus(["id": "HDMI_2", "label": "HDMI 2", "connected": true, "deviceName": "PlayStation 4"], appOnScreen: "netflix") == "Plugged in · PlayStation 4")
+        #expect(TVInfo.inputStatus(["id": "HDMI_3", "label": "HDMI 3", "connected": false, "deviceName": "Old box"], appOnScreen: nil) == "Empty")
+        #expect(TVInfo.inputStatus(["id": "AV_1", "label": "AV", "connected": true, "deviceName": "AV"], appOnScreen: nil) == "Plugged in")
     }
 
     @Test func `home screen over an app`() async throws {
