@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var confirmUnpair = false
     @State private var showDiscovery = false
     @State private var probe: TVDiscovery.Reachability?
+    @State private var pointerEvents: [String] = []
 
     var body: some View {
         @Bindable var settings = settings
@@ -64,6 +65,39 @@ struct SettingsView: View {
             }
             .listRowBackground(Theme.card)
             Section {
+                if let error = model.pointerError {
+                    Text(error).font(.footnote).foregroundStyle(Theme.danger).textSelection(.enabled)
+                }
+                if pointerEvents.isEmpty {
+                    Text("No remote-button activity yet. Press a button, then refresh.").font(.footnote).foregroundStyle(Theme.muted)
+                } else {
+                    ForEach(Array(pointerEvents.enumerated()), id: \.offset) { _, line in
+                        Text(line).font(.caption.monospaced()).foregroundStyle(Theme.muted).textSelection(.enabled)
+                    }
+                }
+                Button("Refresh") { Task { pointerEvents = await model.controller.pointerEvents() } }
+                Button {
+                    model.runDiagnosis()
+                } label: {
+                    HStack {
+                        Text(model.diagnosing ? "Running diagnosis…" : "Run diagnosis")
+                        if model.diagnosing { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(model.diagnosing)
+                if !model.diagnosis.isEmpty {
+                    Text(model.diagnosis.joined(separator: "\n"))
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(Theme.muted)
+                        .textSelection(.enabled)
+                }
+            } header: {
+                Text("Diagnostics: remote buttons")
+            } footer: {
+                Text("Buttons, the touchpad and the arrow keys use a second connection to the TV. Run diagnosis checks it step by step and saves the result in the app (diagnostics.txt).")
+            }
+            .listRowBackground(Theme.card)
+            Section {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
             }
             .listRowBackground(Theme.card)
@@ -73,6 +107,7 @@ struct SettingsView: View {
             host = settings.tvHost
             mac = settings.tvMAC
         }
+        .task { pointerEvents = await model.controller.pointerEvents() }
         .sheet(isPresented: $showDiscovery) {
             DiscoverySheet { tv in
                 host = tv.host

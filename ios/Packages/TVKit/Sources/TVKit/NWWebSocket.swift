@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import Security
 import os
 
 /// Opens WebSockets with Network.framework (`NWProtocolWebSocket`).
@@ -75,13 +76,15 @@ final class NWWebSocket: WebSocketTransport, @unchecked Sendable {
                 case .waiting(let error):
                     // TCP refused, no route, or iOS denied local network access. Fail now instead of
                     // letting Network.framework wait for the path to change.
-                    once.resume(.failure(Self.map(error, connection: connection, trust: trust)))
+                    once.resume(.failure(SocketFailure(
+                        error: Self.map(error, connection: connection, trust: trust), detail: Self.describe(error))))
                     connection.cancel()
                 case .failed(let error):
-                    once.resume(.failure(Self.map(error, connection: connection, trust: trust)))
+                    once.resume(.failure(SocketFailure(
+                        error: Self.map(error, connection: connection, trust: trust), detail: Self.describe(error))))
                     closed.withLock { $0 = true }
                 case .cancelled:
-                    once.resume(.failure(TVError.unreachable))
+                    once.resume(.failure(SocketFailure(error: .unreachable, detail: "cancelled")))
                     closed.withLock { $0 = true }
                 default:
                     break
@@ -90,8 +93,18 @@ final class NWWebSocket: WebSocketTransport, @unchecked Sendable {
             connection.start(queue: queue)
             let seconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
             queue.asyncAfter(deadline: .now() + seconds) {
-                if once.resume(.failure(TVError.unreachable)) { connection.cancel() }
+                if once.resume(.failure(SocketFailure(error: .unreachable, detail: "timed out"))) { connection.cancel() }
             }
+        }
+    }
+
+    /// Readable text for an NWError, e.g. "POSIX 61: Connection refused" or "TLS -9807".
+    static func describe(_ error: NWError) -> String {
+        switch error {
+        case .posix(let code): "POSIX \(code.rawValue): \(String(cString: strerror(code.rawValue)))"
+        case .tls(let status): "TLS \(status): \((SecCopyErrorMessageString(status, nil) as String?) ?? "")"
+        case .dns(let code): "DNS \(code)"
+        default: String(describing: error)
         }
     }
 

@@ -45,6 +45,8 @@ final class RemoteModel {
     private(set) var sleepTimer: SleepTimer?
     private(set) var failingSince: Date?
     private(set) var lastWake: WakeReport?
+    /// The last pointer/button socket error, shown in Settings → Diagnostics.
+    private(set) var pointerError: String?
     var sheet: SheetRoute?
     var menuPath: [MenuDestination] = []
     var showSetup = false
@@ -237,6 +239,7 @@ final class RemoteModel {
     }
 
     private func pointerFailed(_ error: TVError) {
+        pointerError = error.message
         // One message, not one per touch move.
         guard ContinuousClock.now - lastPointerError > .seconds(3) else { return }
         lastPointerError = .now
@@ -327,6 +330,30 @@ final class RemoteModel {
         Haptics.tap()
         perform(success: on ? "Screen on" : "Screen off · sound keeps playing") { [controller] in
             try await controller.setScreen(on: on)
+        }
+    }
+
+    // MARK: Diagnosis
+
+    private(set) var diagnosing = false
+    private(set) var diagnosis: [String] = []
+
+    /// Runs the step-by-step check and saves it to Documents/diagnostics.txt (readable from a Mac with
+    /// `xcrun devicectl device copy from … --domain-type appDataContainer`).
+    func runDiagnosis() {
+        guard !diagnosing else { return }
+        diagnosing = true
+        Haptics.tap()
+        Task {
+            var lines = await controller.runDiagnostics()
+            if let pointerError { lines.append("Last pointer error shown: \(pointerError)") }
+            diagnosis = lines
+            let text = lines.joined(separator: "\n") + "\n"
+            if let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                try? text.write(to: folder.appending(path: "diagnostics.txt"), atomically: true, encoding: .utf8)
+            }
+            diagnosing = false
+            show("Diagnosis saved")
         }
     }
 

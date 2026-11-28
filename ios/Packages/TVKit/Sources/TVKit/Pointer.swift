@@ -65,6 +65,15 @@ public actor PointerSocket {
     private var socket: (any WebSocketTransport)?
     private var opening: Task<any WebSocketTransport, any Error>?
     private let log = Logger(subsystem: "TVKit", category: "pointer")
+    /// The last few things that happened to the socket, newest last (Settings → Diagnostics).
+    public private(set) var events: [String] = []
+
+    private func note(_ text: String) {
+        let time = Date.now.formatted(date: .omitted, time: .standard)
+        events.append("\(time)  \(text)")
+        if events.count > 12 { events.removeFirst(events.count - 12) }
+        log.info("\(text, privacy: .public)")
+    }
 
     public init(
         connector: any WebSocketConnector,
@@ -85,9 +94,9 @@ public actor PointerSocket {
                 try await s.send(message.text)
                 return
             } catch {
-                log.warning("Pointer socket error, reopening")
+                note("send failed: \(Self.detail(error))")
                 close(s)
-                if attempt == 1 { throw TVError(error) }
+                if attempt == 1 { throw TVError.pointer("sending failed (\(Self.detail(error)))") }
             }
         }
     }
@@ -100,14 +109,32 @@ public actor PointerSocket {
         let trust = self.trust
         let task = Task<any WebSocketTransport, any Error> {
             let url = try await socketURL()
-            return try await connector.connect(to: url, trust: await trust(), timeout: .seconds(5))
+            self.note("TV gave \(Self.redacted(url))")
+            do {
+                return try await connector.connect(to: url, trust: await trust(), timeout: .seconds(5))
+            } catch {
+                self.note("open failed: \(Self.detail(error))")
+                throw TVError.pointer("couldn't open \(Self.redacted(url)) (\(Self.detail(error)))")
+            }
         }
         opening = task
         defer { opening = nil }
         let s = try await task.value
         socket = s
+        note("opened")
         Task { await self.drain(s) }
         return s
+    }
+
+    /// scheme://host:port/…, without the session-specific path.
+    static func redacted(_ url: URL) -> String {
+        "\(url.scheme ?? "?")://\(url.host ?? "?"):\(url.port.map(String.init) ?? "default")\(url.path.isEmpty ? "" : "/…")"
+    }
+
+    static func detail(_ error: any Error) -> String {
+        if let failure = error as? SocketFailure { return failure.detail }
+        if let tv = error as? TVError { return tv.message }
+        return String(describing: error)
     }
 
     private func drain(_ s: any WebSocketTransport) async {
@@ -115,7 +142,7 @@ public actor PointerSocket {
             while true { _ = try await s.receive() }
         } catch {
             if socket === s {
-                log.info("Pointer socket closed; it will reopen on next use")
+                note("closed by the TV (\(Self.detail(error))); reopens on next use")
                 close(s)
             }
         }

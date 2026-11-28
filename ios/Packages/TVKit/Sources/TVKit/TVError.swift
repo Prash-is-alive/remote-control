@@ -29,6 +29,8 @@ public enum TVError: Error, Sendable, Equatable {
     /// The magic packet could not be sent at all.
     case wakeFailed(String)
     case invalidInput(String)
+    /// The TV's pointer/button socket failed; the text says how (shown so problems can be diagnosed).
+    case pointer(String)
 
     public var message: String {
         switch self {
@@ -48,6 +50,7 @@ public enum TVError: Error, Sendable, Equatable {
         case .tv(let text): text
         case .wakeFailed(let detail): "Couldn't send the wake signal: \(detail)"
         case .invalidInput(let text): text
+        case .pointer(let detail): "Remote buttons failed: \(detail)"
         }
     }
 
@@ -70,10 +73,25 @@ extension TVError {
     public init(_ error: any Error) {
         if let tv = error as? TVError {
             self = tv
+        } else if let failure = error as? SocketFailure {
+            self = failure.error
         } else if error is CancellationError {
             self = .connectionLost
         } else {
             self = .unreachable
         }
     }
+}
+
+/// A WebSocket that couldn't be opened, with the low-level reason kept for diagnosis.
+public struct SocketFailure: Error, Sendable, Equatable, CustomStringConvertible {
+    public let error: TVError
+    public let detail: String
+
+    public init(error: TVError, detail: String) {
+        self.error = error
+        self.detail = detail
+    }
+
+    public var description: String { detail }
 }

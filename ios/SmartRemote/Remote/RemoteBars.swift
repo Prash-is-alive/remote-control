@@ -57,7 +57,21 @@ struct StatusLine: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
             Group {
-                if let banner = model.banner(at: context.date) {
+                if let toast = model.toast {
+                    // Messages take the status line for a moment: they never cover a control.
+                    Text(toast.text)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .background(Theme.cardPress, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .id(toast.id)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        .accessibilityAddTraits(.updatesFrequently)
+                } else if let banner = model.banner(at: context.date) {
                     BannerView(banner: banner, action: model.retry)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 } else {
@@ -66,8 +80,12 @@ struct StatusLine: View {
                 }
             }
             .animation(Theme.moveSpring, value: model.banner(at: context.date))
+            .animation(Theme.moveSpring, value: model.toast)
         }
         .frame(minHeight: 30)
+        .onChange(of: model.toast) { _, new in
+            if let new, model.sheet == nil { UIAccessibility.post(notification: .announcement, argument: new.text) }
+        }
     }
 }
 

@@ -403,6 +403,113 @@ public actor TVController {
         try await pointer.send(message)
     }
 
+    /// Step-by-step check of everything a button press goes through, for Settings → Run diagnosis.
+    /// Sends nothing visible to the TV: at most a zero-distance pointer move.
+    public func runDiagnostics() async -> [String] {
+        var log: [String] = []
+        func add(_ line: String) { log.append(line) }
+        add("Smart Remote diagnosis \(Date.now.formatted(.iso8601))")
+        guard let configuration, let connection else {
+            add("No TV configured")
+            return log
+        }
+        add("TV: \(configuration.host) port \(configuration.port) secure \(configuration.secure) mac \(configuration.mac ?? status.reportedMAC ?? "none")")
+        add("Status: connected=\(status.connected) paired=\(status.paired) power=\(status.power.map(\.rawValue) ?? "?") app=\(status.appID ?? "-") lastError=\(status.lastError?.message ?? "none")")
+        for port: UInt16 in [3000, 3001] {
+            let result = await TVDiscovery.isReachable(host: configuration.host, port: port, timeout: .seconds(2))
+            add("TCP \(port): \(result)")
+        }
+
+        // Main socket
+        do {
+            try await connection.connect()
+            add("Main socket: connected")
+            let volume = try await connection.request("audio/getVolume", timeout: .seconds(4))
+            add("audio/getVolume: \((try? volume.encodedString(sortedKeys: true)) ?? "?")")
+        } catch {
+            add("Main socket FAILED: \(PointerSocket.detail(error))")
+            return log
+        }
+        let trust = await connection.currentTrust()
+        add("Pinned cert: \(trust.pinnedFingerprint.map { String($0.prefix(16)) + "…" } ?? "none")")
+
+        // Pointer socket, step by step
+        let reply: JSONValue
+        do {
+            reply = try await connection.request("com.webos.service.networkinput/getPointerInputSocket", timeout: .seconds(4))
+            add("getPointerInputSocket reply: \((try? reply.encodedString(sortedKeys: true)) ?? "?")")
+        } catch {
+            add("getPointerInputSocket FAILED: \(PointerSocket.detail(error))")
+            return log + (await pointer?.events ?? []).map { "event: " + $0 }
+        }
+        guard let url = try? pointerSocketURL(from: reply) else {
+            add("socketPath missing or not a ws/wss URL")
+            return log
+        }
+        add("Pointer URL: scheme=\(url.scheme ?? "?") host=\(url.host ?? "?") port=\(url.port.map(String.init) ?? "default") path=\(url.path)")
+
+        var candidates = [url]
+        // Also try the other scheme/port pairing, to learn which one the TV accepts.
+        if var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            let secure = url.scheme?.lowercased() == "wss"
+            components.scheme = secure ? "ws" : "wss"
+            components.port = secure ? 3000 : 3001
+            if let other = components.url { candidates.append(other) }
+        }
+        for (index, candidate) in candidates.enumerated() {
+            let label = index == 0 ? "as given" : "alternative \(candidate.scheme ?? "")://…:\(candidate.port ?? 0)"
+            let probeTrust = await connection.currentTrust()
+            do {
+                let socket = try await connector.connect(to: candidate, trust: probeTrust, timeout: .seconds(5))
+                add("Pointer open (\(label)): OK; cert fp \(probeTrust.observedFingerprint.map { String($0.prefix(16)) + "…" } ?? "n/a")")
+                do {
+                    try await socket.send(PointerMessage.move(dx: 0, dy: 0).text)
+                    add("  send zero move: OK")
+                } catch {
+                    add("  send zero move FAILED: \(PointerSocket.detail(error))")
+                }
+                // Does the TV keep it open? Read for 2 s.
+                let outcome = await withTaskGroup(of: String.self) { group in
+                    group.addTask {
+                        do {
+                            let message = try await socket.receive()
+                            return "TV sent \(message)"
+                        } catch {
+                            return "TV closed it: \(PointerSocket.detail(error))"
+                        }
+                    }
+                    group.addTask {
+                        try? await Task.sleep(for: .seconds(2))
+                        return "still open after 2 s"
+                    }
+                    let first = await group.next() ?? "?"
+                    socket.close()
+                    group.cancelAll()
+                    return first
+                }
+                add("  \(outcome)")
+            } catch {
+                add("Pointer open (\(label)) FAILED: \(PointerSocket.detail(error)); pin mismatch=\(probeTrust.rejectedForPinMismatch) observed fp \(probeTrust.observedFingerprint.map { String($0.prefix(16)) + "…" } ?? "n/a")")
+            }
+        }
+
+        // The app's own pointer path, end to end.
+        do {
+            try await send(.move(dx: 0, dy: 0))
+            add("App pointer path (PointerSocket.send): OK")
+        } catch {
+            add("App pointer path FAILED: \(TVError(error).message)")
+        }
+        add("Recent pointer events:")
+        for line in await pointer?.events ?? [] { add("  " + line) }
+        return log
+    }
+
+    /// Recent pointer-socket events, for Settings → Diagnostics.
+    public func pointerEvents() async -> [String] {
+        await pointer?.events ?? []
+    }
+
     public func press(_ button: RemoteButton) async throws {
         try await send(.button(button))
     }

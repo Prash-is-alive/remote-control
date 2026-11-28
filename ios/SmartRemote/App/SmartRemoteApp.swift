@@ -29,8 +29,7 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
-        RemoteScreen()
-            .overlay(alignment: .bottom) { ToastView(toast: model.toast) }
+        RemoteScreen()  // shows toasts in its status line
             .sheet(item: $model.sheet) { route in
                 Group {
                     switch route {
@@ -43,16 +42,17 @@ struct RootView: View {
                 .presentationBackground(Theme.sheet)
                 .presentationCornerRadius(28)
                 .presentationDragIndicator(.visible)
-                .overlay(alignment: .bottom) { ToastView(toast: model.toast) }
+                .overlay(alignment: .top) { ToastView(toast: model.toast) }
             }
             .fullScreenCover(isPresented: $model.showSetup) {
                 SetupView()
-                    .overlay(alignment: .bottom) { ToastView(toast: model.toast) }
+                    .overlay(alignment: .top) { ToastView(toast: model.toast) }
             }
     }
 }
 
-/// The small message that pops up at the bottom (the web app's `#toast`).
+/// The small message pill for sheets and the setup screen (the web app's `#toast`), dropping in at their
+/// top edge. On the remote itself, toasts show in the status line instead (`StatusLine`).
 struct ToastView: View {
     let toast: ToastMessage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -71,11 +71,11 @@ struct ToastView: View {
                     .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
                     .padding(.horizontal, 24)
                     .id(toast.id)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                     .accessibilityAddTraits(.updatesFrequently)
             }
         }
-        .padding(.bottom, 96)
+        .padding(.top, 6)
         .animation(Theme.moveSpring, value: toast)
         .allowsHitTesting(false)
         .onChange(of: toast) { _, new in
