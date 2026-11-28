@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  frontend/assets/icons/icon.svg (512 units) scaled into the adaptive-icon safe zone: the 108 dp canvas keeps its
+  centre 72 dp visible, so the 344-unit pad is drawn 66 dp wide (scale 0.192, centred at 54).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.192"
+        android:scaleY="0.192"
+        android:translateX="4.848"
+        android:translateY="4.848">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M256,84a172,172 0,1 1,0 344a172,172 0,1 1,0 -344z" />
+        <path android:fillColor="#FF8A8A8D" android:pathData="M256,118l22,32h-44z" />
+        <path android:fillColor="#FF8A8A8D" android:pathData="M256,394l22,-32h-44z" />
+        <path android:fillColor="#FF8A8A8D" android:pathData="M118,256l32,-22v44z" />
+        <path android:fillColor="#FF8A8A8D" android:pathData="M394,256l-32,-22v44z" />
+        <path
+            android:fillColor="#FF8F8F92"
+            android:pathData="M256,194a62,62 0,1 1,0 124a62,62 0,1 1,0 -124z" />
+        <path
+            android:fillColor="#FF050505"
+            android:pathData="M240,224h32a16,16 0,0 1,16 16v32a16,16 0,0 1,-16 16h-32a16,16 0,0 1,-16 -16v-32a16,16 0,0 1,16 -16z" />
+    </group>
+</vector>

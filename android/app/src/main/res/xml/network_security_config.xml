@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app only ever talks to the TV on the local network. webOS 4.1 hands out a plain ws:// pointer socket and
+  may serve icons over http://…:3000, and a config can't scope cleartext to "any private IP", so it is allowed
+  app-wide (plan section 5.2). TLS to the TV is checked by the app's own per-TV trust manager, not by this file.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: the remote's round pad, white on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,2a10,10 0,1 1,0 20a10,10 0,1 1,0 -20zM12,8.4a3.6,3.6 0,1 0,0 7.2a3.6,3.6 0,1 0,0 -7.2zM12,4l1.3,1.9h-2.6zM12,20l1.3,-1.9h-2.6zM4,12l1.9,-1.3v2.6zM20,12l-1.9,-1.3v2.6z" />
+</vector>

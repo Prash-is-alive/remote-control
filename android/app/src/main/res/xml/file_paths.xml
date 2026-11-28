@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- diagnostics.txt, shared from Settings → Run diagnosis. -->
+    <files-path name="reports" path="." />
+</paths>

@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "org.prashisalive.smartremote"
-    compileSdk = 37
+    // Compose 1.13 needs Android 17's minor API level 37.1 or later to compile against.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "org.prashisalive.smartremote"
