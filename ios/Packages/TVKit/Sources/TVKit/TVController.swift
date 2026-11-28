@@ -630,6 +630,13 @@ public actor TVController {
             add("Skipped: main socket not connected")
         }
 
+        section("AI and voice features (read-only probe)")
+        if mainOK {
+            await probeAIFeatures(add: add, json: json)
+        } else {
+            add("Skipped: main socket not connected")
+        }
+
         section("Wake-on-LAN")
         let macs = wakeMACs
         if macs.isEmpty {
@@ -659,6 +666,60 @@ public actor TVController {
             add("Scan FAILED: \(describe(error))")
         }
         return out
+    }
+
+    /// What the TV says about AI picture/sound, voice assistants and ThinQ: hardware flags, the settings it
+    /// answers for, and related apps. Reads only.
+    private func probeAIFeatures(add: (String) -> Void, json: (JSONValue) -> String) async {
+        // 1. Hardware/model flags.
+        let configs = (try? await request("config/getConfigs", ["configNames": ["tv.model.*", "tv.nyx.*", "tv.conti.*", "tv.hw.*"]], timeout: .seconds(5)))?["configs"]?.objectValue ?? [:]
+        let lowerWords = ["voice", "thinq", "alexa", "google", "assistant", "speech", "recog", "mic", "magic", "aibrightness", "aipicture", "aisound"]
+        let flags = configs.filter { key, _ in
+            let lower = key.lowercased()
+            let tail = key.split(separator: ".").last.map(String.init) ?? key
+            return lowerWords.contains { lower.contains($0) } || tail.contains("AI") || tail.hasPrefix("ai") || tail.contains("Ai")
+        }
+        add("Model flags read: \(configs.count); AI/voice related: \(flags.count)")
+        for (key, value) in flags.sorted(by: { $0.key < $1.key }) {
+            add("  \(key) = \(json(value))")
+        }
+
+        // 2. Settings the TV answers for (one key per request, so an unknown key can't hide the others).
+        let candidates: [(String, [String])] = [
+            ("picture", ["ai_Picture", "aiPicture", "aiPicturePro", "ai_Brightness", "aiBrightness", "pictureMode", "superResolution", "smartPictureMode"]),
+            ("sound", ["soundMode", "smartSoundMode", "aiSound", "aiSoundPlus", "autoVolume"]),
+            ("aiService", ["aiPicture", "aiSound", "aiBrightness", "aiGenreSelection", "aiRecommendation"]),
+            ("option", ["aiRecommendation", "voiceRecognition", "magicNumber", "eStreamer", "homePromotion", "smartTip"]),
+            ("general", ["aiRecommendation", "voiceRecognition", "homeAutoLaunch"]),
+            ("voiceControl", ["voiceLanguage", "voiceRecognition"]),
+        ]
+        var answered = 0
+        var unanswered: [String] = []
+        for (category, keys) in candidates {
+            for key in keys {
+                let reply = try? await request(
+                    "settings/getSystemSettings", ["category": .string(category), "keys": [.string(key)]], timeout: .seconds(3))
+                if let value = reply?["settings"]?[key], !value.isNull {
+                    answered += 1
+                    add("  setting \(category).\(key) = \(json(value))")
+                } else {
+                    unanswered.append("\(category).\(key)")
+                }
+            }
+        }
+        add("Settings answered: \(answered); not available: \(unanswered.joined(separator: ", "))")
+
+        // 3. Apps that look like voice or AI services.
+        let words = ["voice", "alexa", "google", "assistant", "thinq", "ai", "recommend", "magic", "lg channels"]
+        if let apps = try? await listApps() {
+            let related = apps.filter { app in
+                let text = "\(app.id) \(app.title)".lowercased()
+                return words.contains { word in
+                    word == "ai" ? text.split(whereSeparator: { !$0.isLetter }).contains("ai") : text.contains(word)
+                }
+            }
+            add(related.isEmpty ? "Related apps: none" : "Related apps: " + related.map { "\($0.title) (\($0.id))" }.joined(separator: ", "))
+        }
     }
 
     /// Recent pointer-socket events, for Settings → Diagnostics.
