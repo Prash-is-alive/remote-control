@@ -151,6 +151,7 @@ public actor TVController {
             emit()
             icons = IconLoader(trust: await source.currentTrust())
             Task { await self.learnMAC(from: source) }
+            Task { await self.pointer?.prewarm() }  // first button press without a handshake wait
         case .disconnected(let reason):
             await pointer?.close()  // its address changes every session
             status.connected = false

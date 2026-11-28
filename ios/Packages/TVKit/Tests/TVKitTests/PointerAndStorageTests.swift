@@ -47,6 +47,47 @@ struct PointerSocketTests {
         #expect(connector.sockets.count == 2)
     }
 
+    @Test func `a failed open is retried once with a fresh path`() async throws {
+        let attempts = Counter()
+        let paths = Counter()
+        let connector = MockConnector { _ in
+            if attempts.increment() == 1 { throw SocketFailure(error: .unreachable, detail: "timed out") }
+            return MockWebSocket()
+        }
+        let pointer = PointerSocket(
+            connector: connector,
+            socketURL: {
+                _ = paths.increment()
+                return URL(string: "wss://10.0.0.2:3001/p")!
+            },
+            trust: { TVTrust(host: "10.0.0.2", pinnedFingerprint: nil) })
+        try await pointer.send(.button(.home))
+        #expect(paths.value == 2)  // asked the TV again
+        #expect(connector.sockets.count == 1)
+        #expect(connector.sockets[0].sent == ["type:button\nname:HOME\n\n"])
+        #expect(await pointer.events.contains { $0.contains("retrying after: couldn't open") })
+    }
+
+    @Test func `two failed opens report the reason`() async {
+        let pointer = PointerSocket(
+            connector: MockConnector { _ in throw SocketFailure(error: .unreachable, detail: "POSIX 61: Connection refused") },
+            socketURL: { URL(string: "wss://10.0.0.2/p")! },
+            trust: { TVTrust(host: "10.0.0.2", pinnedFingerprint: nil) })
+        await #expect(throws: TVError.pointer("couldn't open wss://10.0.0.2:default/… (POSIX 61: Connection refused)")) {
+            try await pointer.send(.click)
+        }
+    }
+
+    @Test func `prewarm opens the socket before the first press`() async {
+        let connector = MockConnector { _ in MockWebSocket() }
+        let pointer = PointerSocket(
+            connector: connector, socketURL: { URL(string: "ws://10.0.0.2:3000/p")! },
+            trust: { TVTrust(host: "10.0.0.2", pinnedFingerprint: nil) })
+        await pointer.prewarm()
+        #expect(await pointer.isOpen)
+        #expect(connector.sockets.count == 1)
+    }
+
     @Test func `the main socket failing to give a path propagates`() async {
         let pointer = PointerSocket(
             connector: MockConnector { _ in MockWebSocket() }, socketURL: { throw TVError.notPaired },

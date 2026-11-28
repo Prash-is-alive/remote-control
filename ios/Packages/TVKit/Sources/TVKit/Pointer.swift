@@ -89,7 +89,15 @@ public actor PointerSocket {
 
     public func send(_ message: PointerMessage) async throws {
         for attempt in 0..<2 {
-            let s = try await openIfNeeded()  // a failing SSAP request propagates as is
+            let s: any WebSocketTransport
+            do {
+                s = try await openIfNeeded()
+            } catch TVError.pointer(let detail) where attempt == 0 {
+                // Opening the socket itself failed (seen once as a 5 s TLS stall right after an app launch on
+                // the TV): ask the TV for a fresh path and try once more before reporting it.
+                note("retrying after: \(detail)")
+                continue
+            }  // other errors (a failing SSAP request, not paired) propagate as is
             do {
                 try await s.send(message.text)
                 return
@@ -99,6 +107,12 @@ public actor PointerSocket {
                 if attempt == 1 { throw TVError.pointer("sending failed (\(Self.detail(error)))") }
             }
         }
+    }
+
+    /// Opens the socket ahead of the first press, so it doesn't wait on a fresh TLS handshake. Errors are
+    /// ignored here: the next `send` retries and reports them.
+    public func prewarm() async {
+        _ = try? await openIfNeeded()
     }
 
     private func openIfNeeded() async throws -> any WebSocketTransport {
