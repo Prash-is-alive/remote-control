@@ -7,19 +7,33 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A10000000000000000000003 /* TVKit in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000003 /* TVKit */; };
+		A10000000000000000000004 /* TVKitFake in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000004 /* TVKitFake */; };
 		A10000000000000000000001 /* TVKit in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000001 /* TVKit */; };
 		A10000000000000000000002 /* TVKitFake in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000002 /* TVKitFake */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AD0000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A70000000000000000000001;
+			remoteInfo = SmartRemote;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A30000000000000000000001 /* SmartRemote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SmartRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A30000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A30000000000000000000003 /* Multicast.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Multicast.entitlements; sourceTree = "<group>"; };
 		A30000000000000000000004 /* PLAN.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PLAN.md; sourceTree = "<group>"; };
+		A30000000000000000000005 /* SmartRemoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SmartRemoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A40000000000000000000001 /* SmartRemote */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SmartRemote; sourceTree = "<group>"; };
+		A40000000000000000000002 /* SmartRemoteTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SmartRemoteTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -32,6 +46,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A50000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000003 /* TVKit in Frameworks */,
+				A10000000000000000000004 /* TVKitFake in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -40,6 +63,7 @@
 			children = (
 				A30000000000000000000004 /* PLAN.md */,
 				A40000000000000000000001 /* SmartRemote */,
+				A40000000000000000000002 /* SmartRemoteTests */,
 				A60000000000000000000003 /* Config */,
 				A60000000000000000000002 /* Products */,
 			);
@@ -49,6 +73,7 @@
 			isa = PBXGroup;
 			children = (
 				A30000000000000000000001 /* SmartRemote.app */,
+				A30000000000000000000005 /* SmartRemoteTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -89,6 +114,31 @@
 			productReference = A30000000000000000000001 /* SmartRemote.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A70000000000000000000002 /* SmartRemoteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90000000000000000000003 /* Build configuration list for PBXNativeTarget "SmartRemoteTests" */;
+			buildPhases = (
+				A80000000000000000000003 /* Sources */,
+				A50000000000000000000002 /* Frameworks */,
+				A80000000000000000000004 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AE0000000000000000000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A40000000000000000000002 /* SmartRemoteTests */,
+			);
+			name = SmartRemoteTests;
+			packageProductDependencies = (
+				A20000000000000000000003 /* TVKit */,
+				A20000000000000000000004 /* TVKitFake */,
+			);
+			productName = SmartRemoteTests;
+			productReference = A30000000000000000000005 /* SmartRemoteTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -101,6 +151,10 @@
 				TargetAttributes = {
 					A70000000000000000000001 = {
 						CreatedOnToolsVersion = 27.2;
+					};
+					A70000000000000000000002 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = A70000000000000000000001;
 					};
 				};
 			};
@@ -122,12 +176,20 @@
 			projectRoot = "";
 			targets = (
 				A70000000000000000000001 /* SmartRemote */,
+				A70000000000000000000002 /* SmartRemoteTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A80000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A80000000000000000000004 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -144,7 +206,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A80000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AE0000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A70000000000000000000001 /* SmartRemote */;
+			targetProxy = AD0000000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AC0000000000000000000001 /* Debug */ = {
@@ -267,6 +344,46 @@
 			};
 			name = Release;
 		};
+		AC0000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.prash-is-alive.SmartRemoteTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SmartRemote.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SmartRemote";
+			};
+			name = Debug;
+		};
+		AC0000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.prash-is-alive.SmartRemoteTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SmartRemote.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SmartRemote";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -288,6 +405,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A90000000000000000000003 /* Build configuration list for PBXNativeTarget "SmartRemoteTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC0000000000000000000005 /* Debug */,
+				AC0000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -304,6 +430,16 @@
 			productName = TVKit;
 		};
 		A20000000000000000000002 /* TVKitFake */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB0000000000000000000001 /* XCLocalSwiftPackageReference "Packages/TVKit" */;
+			productName = TVKitFake;
+		};
+		A20000000000000000000003 /* TVKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB0000000000000000000001 /* XCLocalSwiftPackageReference "Packages/TVKit" */;
+			productName = TVKit;
+		};
+		A20000000000000000000004 /* TVKitFake */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = AB0000000000000000000001 /* XCLocalSwiftPackageReference "Packages/TVKit" */;
 			productName = TVKitFake;

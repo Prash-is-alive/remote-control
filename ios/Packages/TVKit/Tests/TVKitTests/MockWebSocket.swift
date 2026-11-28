@@ -52,12 +52,12 @@ final class MockWebSocket: WebSocketTransport {
     }
 
     func send(_ text: String) async throws {
-        let failed = state.withLock { s in
-            if !s.closed && !s.sendsFail { s.sent.append(text) }
-            return s.closed || s.sendsFail
-        }
+        let failed = state.withLock { $0.closed || $0.sendsFail }
         if failed { throw TVError.connectionLost }
+        // Replies first, then record: a test that sees the message in `sent` can rely on the replies
+        // already being queued (otherwise a test could inject a message ahead of them).
         for reply in onSend(text) { deliver(reply) }
+        state.withLock { $0.sent.append(text) }
     }
 
     func receive() async throws -> WebSocketMessage {

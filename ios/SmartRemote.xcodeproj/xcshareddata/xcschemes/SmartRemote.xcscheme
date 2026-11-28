@@ -32,10 +32,10 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "TVKitTests"
-               BuildableName = "TVKitTests"
-               BlueprintName = "TVKitTests"
-               ReferencedContainer = "container:Packages/TVKit">
+               BlueprintIdentifier = "A70000000000000000000002"
+               BuildableName = "SmartRemoteTests.xctest"
+               BlueprintName = "SmartRemoteTests"
+               ReferencedContainer = "container:SmartRemote.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>

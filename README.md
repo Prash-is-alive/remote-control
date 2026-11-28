@@ -13,6 +13,68 @@ A phone web app that controls an LG webOS TV over your home Wi-Fi.
 - **Sleep timer:** the backend turns the TV off after 15 min to 2 h
 - **Add to Home Screen:** opens full-screen like an app
 
+## iOS app
+
+A native SwiftUI app in [`ios/`](ios/) does everything above with no Mac in the loop: the iPhone talks to the TV
+directly over Wi-Fi. The plan and protocol map are in [`ios/PLAN.md`](ios/PLAN.md).
+
+```
+ios/
+├── SmartRemote.xcodeproj      open this in Xcode (no xcodegen or other tools needed)
+├── SmartRemote/               the SwiftUI app (iOS 17+, Swift 6)
+├── SmartRemoteTests/          tests that run inside the app (Keychain, App Transport Security)
+├── Config/                    Info.plist, Multicast.entitlements (for later, see below)
+└── Packages/TVKit/            networking and LG protocol, no UI; TVKitFake is an in-process fake TV
+```
+
+### Run it on your iPhone
+
+1. Open `ios/SmartRemote.xcodeproj` in Xcode 26 or later.
+2. Select the **SmartRemote** target → **Signing & Capabilities** → choose your **Team**. A free Apple ID works.
+   If Xcode says the bundle ID is taken, change `org.prash-is-alive.SmartRemote` to something unique.
+3. Plug in the iPhone (enable **Developer Mode** on it when asked), pick it as the run destination and press Run.
+   With a free account, trust the developer on the phone first (Settings → General → VPN & Device Management).
+4. On first launch, allow **Local Network** access. Then pick your TV under "TVs on this network" (TVs from 2019 on
+   that advertise AirPlay show up) or type its IP, tap **Pair**, and choose **Allow** on the TV within 60 seconds.
+   The pairing key goes into the iPhone's Keychain, and the TV's MAC address (for power on) is read from the TV.
+
+No TV nearby? **Try the demo TV** on the setup screen (or Settings → Demo TV) runs a pretend TV inside the app.
+
+### Build and test from the command line
+
+```bash
+cd ios && xcodebuild build -project SmartRemote.xcodeproj -scheme SmartRemote -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+```bash
+cd ios && xcodebuild test -project SmartRemote.xcodeproj -scheme SmartRemote -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+```bash
+cd ios/Packages/TVKit && xcodebuild test -scheme TVKit-Package -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+```bash
+cd ios/Packages/TVKit && swift test
+```
+
+The first two build the app and run the app-hosted tests. The last two run the TVKit suite (91 tests) on the
+simulator and on the Mac: the SSAP handshake, request routing, timeouts, reconnects and the pointer socket against a
+mock WebSocket, ports of the Python tests, and loopback tests that drive the real Network.framework WebSocket against
+the fake TV. None of them needs a TV.
+
+### Known limitations of the iOS app
+
+| | |
+|---|---|
+| **Power on (Wake-on-LAN)** | iOS only allows UDP **broadcast** with Apple's multicast entitlement, which the Account Holder of a **paid** developer team has to request (developer.apple.com/contact/request/networking-multicast). Without it, the app sends the magic packet straight to the TV's IP instead. That wakes the TV only if it still answers on the network in standby (Quick Start+ helps). Once Apple grants the entitlement, set `CODE_SIGN_ENTITLEMENTS = Config/Multicast.entitlements` on the target. Power **off** always works. |
+| **Sleep timer** | iOS suspends apps in the background, so the phone can't keep a countdown running like the Mac did. The app first tries to set the TV's own sleep timer and keeps it only if the TV confirms the setting. That uses an undocumented setting, so expect most TVs to refuse it. Otherwise the app runs the timer while it's open, sends a notification when time is up, and turns the TV off if you open it within 10 minutes of that. |
+| **Status when opening** | The backend stayed connected all the time; the app connects when it opens (about a second) and disconnects in the background. |
+| **One pairing per phone** | Every iPhone pairs on its own (one Allow on the TV each) and has its own sleep timer. |
+| **Discovery** | Bonjour finds TVs that advertise AirPlay. SSDP (multicast) needs the same entitlement as above. Otherwise type the IP. |
+| **TV certificate** | The TV's self-signed certificate is pinned when you pair. If a firmware update changes it, Settings offers "Trust the TV's new certificate". |
+| **No HTTP API** | The `/api/...` endpoints (curl, scripts) only exist in the backend. |
+
 ## Run it
 
 ### As a background service (production)

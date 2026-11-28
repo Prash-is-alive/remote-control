@@ -364,7 +364,11 @@ public actor TVController {
         // drop the connection now and don't reconnect until it has really gone.
         await connection.holdOff(timing.powerOffGrace)
         await connection.disconnect(reason: .turningOff)
+        // Show it at once rather than waiting for the disconnected event.
+        status.connected = false
         status.power = .off
+        status.appID = nil
+        status.appTitle = nil
         emit()
     }
 

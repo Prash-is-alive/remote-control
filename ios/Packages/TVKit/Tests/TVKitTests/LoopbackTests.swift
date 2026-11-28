@@ -163,8 +163,11 @@ struct LoopbackTests {
         let controller = await controller(tv, store: InMemoryPairingStore(clientKeys: ["127.0.0.1": "fake-client-key"]))
         await controller.startMaintaining()
         #expect(await eventually { await controller.currentStatus.connected })
+        let registrations = tv.state.registrations.count
         tv.closeAllConnections()
-        #expect(await eventually { await !controller.currentStatus.connected })
+        // Came back on its own: registered again and connected (the disconnected moment in between can be
+        // too short to catch by polling).
+        #expect(await eventually { tv.state.registrations.count > registrations })
         #expect(await eventually { await controller.currentStatus.connected })
         await controller.stopMaintaining()
     }

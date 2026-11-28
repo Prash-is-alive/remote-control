@@ -80,7 +80,7 @@ struct StorageTests {
         }
     }
 
-    @Test(.enabled(if: keychainAvailable, "needs a keychain entitlement (runs on the iOS simulator)"))
+    @Test(.enabled(if: keychainAvailable, "needs a keychain entitlement: runs in the app-hosted SmartRemoteTests"))
     func `keychain store saves, updates, reads and deletes`() throws {
         let store = KeychainPairingStore(service: "TVKitTests.\(UUID().uuidString)")
         let host = "192.168.1.106"
