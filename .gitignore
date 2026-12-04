@@ -44,3 +44,23 @@ xcuserdata/
 *.xcuserstate
 ios/build/
 ios/DerivedData/
+
+# Android / Gradle build products
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+*.hprof
+*.iml
+
+# Xcode / SwiftPM extras
+.build/
+.swiftpm/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.ipa
+*.dSYM/
