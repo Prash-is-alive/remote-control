@@ -94,7 +94,7 @@ private val controls = listOf(
 internal fun MenuDestination.title(): String = when (this) {
     MenuDestination.Keyboard -> "Type on TV"
     MenuDestination.YouTube -> "Play a YouTube link"
-    MenuDestination.LocalVideo -> "Play a video from this phone"
+    MenuDestination.LocalVideo -> "Play from this phone"
     MenuDestination.Message -> "Message on TV"
     MenuDestination.Playback -> "Playback"
     MenuDestination.Sleep -> "Sleep timer"
@@ -181,10 +181,10 @@ private fun MenuList(model: RemoteModel, open: (MenuDestination) -> Unit) {
             MenuRow("Type on TV", "Live typing and voice search", Icons.Rounded.Keyboard, "keyboard text search voice dictation speak", MenuDestination.Keyboard),
             MenuRow("Play a YouTube link", "Paste a link, it plays on the TV", Icons.Rounded.SmartDisplay, "video link url play cast share", MenuDestination.YouTube),
             MenuRow(
-                "Play a video from this phone",
+                "Play from this phone",
                 when {
                     cast.phase.isActive -> "${if (cast.phase == CastPhase.Paused) "Paused" else "Playing"}: ${cast.title.orEmpty()}"
-                    else -> "Stream an MP4 to the TV, with seek controls"
+                    else -> "Stream a video to the TV"
                 },
                 Icons.Rounded.VideoFile, "local file mp4 movie stream cast dlna upnp bubbleupnp media phone gallery",
                 MenuDestination.LocalVideo,

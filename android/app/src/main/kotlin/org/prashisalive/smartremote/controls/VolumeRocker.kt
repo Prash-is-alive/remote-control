@@ -92,11 +92,17 @@ fun VolumeRocker(model: RemoteModel, modifier: Modifier = Modifier) {
         label = "volumeFill",
     )
     val scale by animateFloatAsState(if (scrubbing && !reduceMotion) 1.03f else 1f, Theme.pressSpring(), label = "scrub")
-    val fillColor = when {
-        scrubbing -> Color.White.copy(alpha = 0.2f)
-        muted -> Color(0xFFFF6B61).copy(alpha = 0.10f)
-        else -> Color.White.copy(alpha = 0.09f)
-    }
+    // Subtle at rest (surface nudged 30% toward the pressed shade), clearer while dragging.
+    val restFill = androidx.compose.ui.graphics.lerp(Theme.surface, Theme.surfacePress, 0.3f)
+    val dragFill = androidx.compose.ui.graphics.lerp(Theme.surface, Theme.surfacePress, 0.85f)
+    val fillColor by animateColorAsState(
+        when {
+            scrubbing -> dragFill
+            muted -> androidx.compose.ui.graphics.lerp(Theme.surface, Color(0xFFFF6B61), 0.08f)
+            else -> restFill
+        },
+        label = "volumeFillColor",
+    )
 
     Box(
         modifier

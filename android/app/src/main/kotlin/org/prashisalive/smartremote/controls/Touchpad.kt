@@ -94,7 +94,7 @@ fun TouchpadCard(
             .semantics { contentDescription = "Touchpad" },
     ) {
         TouchSurface(model, onFirstTouch = { used = true }, modifier = Modifier.fillMaxSize())
-        Text(
+        if (maxHeight >= 280.dp) Text(
             "Drag to move · Tap to click\nTwo fingers to scroll\nTwo-finger tap = Back",
             fontSize = 13.sp,
             lineHeight = 22.sp,
@@ -106,7 +106,8 @@ fun TouchpadCard(
                 .graphicsLayer { alpha = hintAlpha },
         )
         // Strip height: what's left after the ◀ ▶ pill, the gaps and the padding, at most 300 dp.
-        val stripHeight = (maxHeight - 24.dp - 44.dp - 16.dp * 2 - 8.dp).coerceIn(0.dp, 300.dp)
+        val rawStrip = maxHeight - 24.dp - 44.dp - 16.dp * 2 - 8.dp
+        val stripHeight = if (rawStrip < 48.dp) 0.dp else rawStrip.coerceIn(48.dp, 300.dp)
         Row(Modifier.fillMaxSize().padding(12.dp)) {
             if (leftHanded) {
                 SideControls(model, leftHanded, stripHeight)
@@ -128,7 +129,7 @@ private fun SideControls(model: RemoteModel, leftHanded: Boolean, stripHeight: a
         horizontalAlignment = if (leftHanded) Alignment.Start else Alignment.End,
     ) {
         Spacer(Modifier.weight(1f).heightIn(min = 4.dp))
-        ScrollStrip(
+        if (stripHeight > 0.dp) ScrollStrip(
             onScroll = { dy -> model.addScroll(0f, dy * 1.5f) },
             modifier = Modifier.width(38.dp).height(stripHeight),
         )
