@@ -171,3 +171,34 @@ to turn this off. iOS can't do this.
 - **Q3. Background sleep timer** with an alarm + WorkManager (5.4): **yes**. The alternative is iOS behaviour
   (only while the app is open).
 - **Q4. minSdk:** **26** (Android 8.0). Raising it to 29 drops a few compatibility branches but nothing visible.
+
+## 10. Playing phone videos on the TV (DLNA)
+
+Menu → **Play a video from this phone** works like BubbleUPnP: the phone is the media server, the TV's DLNA
+renderer ("LG WebOSTV DMRplus") is the player, and the app is the controller.
+
+| Piece | Where | What it does |
+|---|---|---|
+| `DlnaRenderer` | `tvkit/media` | SSDP search for `AVTransport:1`, device description, SOAP actions (SetAVTransportURI, Play, Pause, Stop, Seek `REL_TIME`, GetTransportInfo/PositionInfo/MediaInfo, GetProtocolInfo) |
+| `MediaHttpServer` | `tvkit/media` | HTTP/1.1 on the phone's Wi-Fi address: `HEAD`, `GET` with `Range` (files over 2 GiB), DLNA `transferMode`/`contentFeatures` headers, unguessable paths |
+| `CastSession` | `tvkit/media` | Stop → SetAVTransportURI (+DIDL-Lite) → Play → poll every second; seek/pause/stop; a log for the diagnosis |
+| `CastController`, `CastService`, `LocalMedia` | `app/cast` | file picking and codec probe (MediaExtractor), `content://` source, media-playback foreground service with Wi-Fi + wake lock and a Pause/Stop notification |
+| `LocalPlaybackPage` | `app/sheets` | the page: file, Play on TV, seek bar, ±10/±30 s, play/pause, stop |
+
+What the real TV (VS43UWA2A, webOS 5.0) taught us:
+
+- **The renderer's port changes on every TV boot** (1550 one day, not 1576), so it is always found over SSDP.
+- **Stop first.** A session left open (even a failed one) keeps the player in `LG_TRANSITIONING` with only `Stop`
+  allowed, and `SetAVTransportURI` answers `701 Transition not available` until it gets one.
+- **Play answers only after buffering** (about 7 s for a 16 GB 4K file), so it waits 20 s and a timeout isn't fatal:
+  the state poll decides. `LG_TRANSITIONING` counts as TRANSITIONING.
+- The TV sends `HEAD` (Neptune/Platinum UPnP), then ranged `GET`s from its web player, including one at the end of
+  the file for the MP4 index; it drops keep-alive connections, so requests use `Connection: close`.
+- Only the phone that started a session may control it; SOAP from another device gets HTTP 500.
+- Tested: HEVC 3840×2160 + E-AC-3 MP4 (16 GB) plays, seeks, pauses and resumes.
+
+**Formats the TV accepts** (GetProtocolInfo, 71 entries): video containers MP4, MKV (`video/x-matroska`), AVI,
+MPEG-TS/MTS, MPEG-PS, WMV/ASF, RealMedia; audio MP3, AAC (MP4/ADTS), FLAC, WAV/LPCM, WMA, OGG; images JPEG, PNG, BMP,
+MPO/JPS. Not listed: MOV, WebM, 3GP. The list names containers only; codecs inside are known only once one plays.
+Next formats to add are MKV and AVI (the server and session already take any MIME type; only the picker filter and
+the extension mapping limit it to MP4 today).

@@ -75,6 +75,17 @@ the fake TV. None of them needs a TV.
 | **TV certificate** | The TV's self-signed certificate is pinned when you pair. If a firmware update changes it, Settings offers "Trust the TV's new certificate". |
 | **No HTTP API** | The `/api/...` endpoints (curl, scripts) only exist in the backend. |
 
+## Android app
+
+A native Kotlin + Compose app in [`android/`](android/) with the same features as the iOS app (plan:
+[`android/PLAN.md`](android/PLAN.md)). Build with `cd android && ./gradlew :app:assembleDebug` (set `ANDROID_HOME`),
+test with `./gradlew :tvkit:test`, install with `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+
+**Play a video from this phone** (Menu): pick an MP4 and it plays on the TV, BubbleUPnP style. The phone serves the
+file over Wi-Fi and the TV's DLNA media player streams it; the page has a seek bar, ±10 s / ±30 s, play/pause and
+stop, and a notification keeps it going with the screen off. Run diagnosis lists the formats the TV accepts. Details
+in [`android/PLAN.md`](android/PLAN.md#10-playing-phone-videos-on-the-tv-dlna).
+
 ## Run it
 
 ### As a background service (production)

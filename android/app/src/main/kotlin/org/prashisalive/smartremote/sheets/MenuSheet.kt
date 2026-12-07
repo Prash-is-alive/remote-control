@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.TvOff
+import androidx.compose.material.icons.rounded.VideoFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ import org.prashisalive.smartremote.app.RemoteModel
 import org.prashisalive.smartremote.support.Theme
 import org.prashisalive.tvkit.SleepTimer
 import org.prashisalive.tvkit.TVPower
+import org.prashisalive.tvkit.media.CastPhase
 import java.text.Normalizer
 
 /** A menu row (`MenuSheet.Row`): a feature page, or (with no destination) the screen on/off action. */
@@ -64,6 +66,7 @@ private data class MenuControl(val label: String, val keywords: String, val dest
 
 private val controls = listOf(
     MenuControl("Voice search", "microphone speech dictation", MenuDestination.Keyboard),
+    MenuControl("Choose a video", "mp4 file local phone stream cast dlna upnp", MenuDestination.LocalVideo),
     MenuControl("Rewind", "back seek", MenuDestination.Playback),
     MenuControl("Play", "resume", MenuDestination.Playback),
     MenuControl("Pause", "hold", MenuDestination.Playback),
@@ -91,6 +94,7 @@ private val controls = listOf(
 internal fun MenuDestination.title(): String = when (this) {
     MenuDestination.Keyboard -> "Type on TV"
     MenuDestination.YouTube -> "Play a YouTube link"
+    MenuDestination.LocalVideo -> "Play a video from this phone"
     MenuDestination.Message -> "Message on TV"
     MenuDestination.Playback -> "Playback"
     MenuDestination.Sleep -> "Sleep timer"
@@ -150,6 +154,7 @@ private fun DestinationPage(model: RemoteModel, destination: MenuDestination) {
     when (destination) {
         MenuDestination.Keyboard -> TypeOnTVPage(model)
         MenuDestination.YouTube -> YouTubePage(model)
+        MenuDestination.LocalVideo -> LocalPlaybackPage(model)
         MenuDestination.Message -> MessagePage(model)
         MenuDestination.Playback -> PlaybackPage(model)
         MenuDestination.Sleep -> SleepTimerPage(model)
@@ -170,10 +175,21 @@ private fun MenuList(model: RemoteModel, open: (MenuDestination) -> Unit) {
 
     val screenOff = model.status.power == TVPower.ScreenOff
     val timer = model.sleepTimer
+    val cast = model.cast.state
     val groups = listOf(
         listOf(
             MenuRow("Type on TV", "Live typing and voice search", Icons.Rounded.Keyboard, "keyboard text search voice dictation speak", MenuDestination.Keyboard),
             MenuRow("Play a YouTube link", "Paste a link, it plays on the TV", Icons.Rounded.SmartDisplay, "video link url play cast share", MenuDestination.YouTube),
+            MenuRow(
+                "Play a video from this phone",
+                when {
+                    cast.phase.isActive -> "${if (cast.phase == CastPhase.Paused) "Paused" else "Playing"}: ${cast.title.orEmpty()}"
+                    else -> "Stream an MP4 to the TV, with seek controls"
+                },
+                Icons.Rounded.VideoFile, "local file mp4 movie stream cast dlna upnp bubbleupnp media phone gallery",
+                MenuDestination.LocalVideo,
+                highlighted = cast.phase.isActive,
+            ),
             MenuRow("Message on TV", "Pop up a message on the screen", Icons.Rounded.ChatBubbleOutline, "toast notification text popup alert", MenuDestination.Message),
             MenuRow("Playback", "Play, pause, rewind, fast forward", Icons.Rounded.PlayCircleOutline, "play pause stop rewind fast forward media", MenuDestination.Playback),
         ),

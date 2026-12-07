@@ -111,6 +111,7 @@ private fun PhonePortrait(model: RemoteModel, height: Dp) {
         ) {
             TopBar(model)
             StatusLine(model)
+            NowPlayingBar(model)
             ControlCluster(model, Modifier.height((height * 0.25f).coerceIn(160.dp, 220.dp)))
             PadPager(model, PagerNavigation.DotsAbove, Modifier.weight(1f))
             BottomBar(model)
@@ -138,6 +139,7 @@ private fun PhoneLandscape(model: RemoteModel, width: Dp, height: Dp) {
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 TopBar(model)
                 StatusLine(model)
+                NowPlayingBar(model)
                 ControlCluster(model, Modifier.weight(1f))
                 BottomBar(model, Modifier.height(52.dp))
             }
@@ -165,6 +167,7 @@ private fun WidePortrait(model: RemoteModel, height: Dp) {
         ) {
             TopBar(model)
             StatusLine(model)
+            NowPlayingBar(model)
             Row(
                 Modifier.fillMaxWidth().height((height * 0.26f).coerceIn(220.dp, 300.dp)),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -203,8 +206,10 @@ private fun WidePortrait(model: RemoteModel, height: Dp) {
 private fun WideLandscape(model: RemoteModel, width: Dp, height: Dp) {
     val leftHanded = model.settings.leftHanded
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+      Column(Modifier.widthIn(max = 1360.dp).fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        NowPlayingBar(model, Modifier.align(Alignment.CenterHorizontally).widthIn(max = 760.dp))
         Row(
-            Modifier.widthIn(max = 1360.dp).fillMaxSize().padding(24.dp),
+            Modifier.fillMaxWidth().weight(1f),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             val rail = @Composable {
@@ -212,7 +217,9 @@ private fun WideLandscape(model: RemoteModel, width: Dp, height: Dp) {
                     TopBar(model)
                     StatusLine(model)
                     ControlCluster(model, Modifier.height((height * 0.32f).coerceIn(200.dp, 320.dp)))
-                    QuickPanel(model, Modifier.height(232.dp))
+                    // While a phone video plays, the now-playing bar has the media keys; drop them here to make room.
+                    val casting = model.cast.state.phase.isActive
+                    QuickPanel(model, Modifier.height(if (casting) 140.dp else 232.dp), showMedia = !casting)
                     Spacer(Modifier.weight(1f))
                 }
             }
@@ -233,14 +240,15 @@ private fun WideLandscape(model: RemoteModel, width: Dp, height: Dp) {
                 touchpad()
             }
         }
+      }
     }
 }
 
 /** Media keys and the most used menu features, for screens with room to show them (web `.quick`). */
 @Composable
-private fun QuickPanel(model: RemoteModel, modifier: Modifier = Modifier) {
+private fun QuickPanel(model: RemoteModel, modifier: Modifier = Modifier, showMedia: Boolean = true) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MediaRow(model)
+        if (showMedia) MediaRow(model)
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickTile(model, "Type on TV", Icons.Rounded.Keyboard, MenuDestination.Keyboard)
             QuickTile(model, "YouTube link", Icons.Rounded.SmartDisplay, MenuDestination.YouTube)

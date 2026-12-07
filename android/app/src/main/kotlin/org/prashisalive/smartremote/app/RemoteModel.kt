@@ -23,6 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.prashisalive.smartremote.cast.CastController
 import org.prashisalive.smartremote.support.AppSettings
 import org.prashisalive.smartremote.support.Haptics
 import org.prashisalive.smartremote.support.HoldRepeat
@@ -60,7 +61,7 @@ import kotlin.math.truncate
 
 enum class SheetRoute { Menu, Apps, Inputs, Numpad }
 
-enum class MenuDestination { Keyboard, YouTube, Message, Playback, Sleep, TVButtons, About, Settings }
+enum class MenuDestination { Keyboard, YouTube, LocalVideo, Message, Playback, Sleep, TVButtons, About, Settings }
 
 /** The connection banner (port of `state/connection.js`): it never flickers between messages. */
 sealed interface Banner {
@@ -94,6 +95,7 @@ class RemoteModel(
         localNetworkAllowed = { settings.demoMode || hasLocalNetworkPermission(context) },
     )
     val pointer = PointerQueue(scope) { controller.send(it) }
+    val cast = CastController(context, scope, { if (settings.demoMode) null else settings.tvHost }, { record(it) })
     private val log = "SmartRemote"
 
     var status by mutableStateOf(TVStatus())
@@ -492,6 +494,7 @@ class RemoteModel(
             try {
                 val lines = appReport().toMutableList()
                 lines += controller.runDiagnostics()
+                lines += cast.diagnostics()
                 lines += ""
                 lines += "== Recent app activity (newest last)"
                 lines += if (activity.isEmpty()) listOf("none") else activity.map { "  $it" }
